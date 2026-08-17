@@ -7,9 +7,11 @@ const dbMocks = vi.hoisted(() => ({
   createTeacher: vi.fn().mockResolvedValue(103),
   assertTeacherAssignment: vi.fn().mockResolvedValue({ id: 14 }),
   createLessonPlan: vi.fn().mockResolvedValue(104),
-  getLedger: vi.fn().mockResolvedValue([
-    { studentId: 1, nis: "S-001", studentName: "Ahmad", subjectId: 2, subjectName: "Matematika", averageScore: "91.50" },
-  ]),
+  getCombinedLedger: vi.fn().mockResolvedValue({
+    classId: 3,
+    subjectColumns: [{ id: 2, name: "Matematika" }],
+    rows: [{ studentId: 1, nis: "S-001", studentName: "Ahmad", subjects: [{ id: 2, name: "Matematika", score: 91.5, predicate: "A" }], academicAverage: 91.5, academicPredicate: "A", tahfidzAverage: 90, tahfidzPredicate: "A", tahfidzTotalAyat: 7, tahfidzSurahs: ["Al-Fatihah"], finalAverage: 91, finalPredicate: "A" }],
+  }),
 }));
 
 vi.mock("./db", () => dbMocks);
@@ -62,7 +64,7 @@ describe("school module router contracts", () => {
   it("menghasilkan konten CSV Leger yang siap diunduh", async () => {
     const result = await appRouter.createCaller(context("admin")).ledger.exportCsv({ classId: 3, academicYearId: 1, semester: "ganjil" });
     expect(result.fileName).toBe("leger-kelas-3-ganjil.csv");
-    expect(result.csv).toContain('"NIS","Nama Siswa","Mata Pelajaran","Rata-rata Nilai"');
-    expect(result.csv).toContain('"S-001","Ahmad","Matematika","91.50"');
+    expect(result.csv).toContain('"NIS","Nama Siswa","Matematika (Nilai)"');
+    expect(result.csv).toContain('"S-001","Ahmad","91.50","A"');
   });
 });

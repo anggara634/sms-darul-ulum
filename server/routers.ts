@@ -312,19 +312,24 @@ export const appRouter = router({
     get: protectedProcedure.input(z.object({ classId: z.number().int().positive(), academicYearId: z.number().int().positive(), semester: semesterSchema })).query(async ({ input, ctx }) => {
       try {
         await db.assertTeacherAssignment(ctx.user, input.classId);
-        return await db.getLedger(input.classId, input.academicYearId, input.semester);
+        return await db.getCombinedLedger(input.classId, input.academicYearId, input.semester);
       } catch (error) { asInternalError(error); }
     }),
     exportCsv: protectedProcedure.input(z.object({ classId: z.number().int().positive(), academicYearId: z.number().int().positive(), semester: semesterSchema })).query(async ({ input, ctx }) => {
       try {
         await db.assertTeacherAssignment(ctx.user, input.classId);
-        const rows = await db.getLedger(input.classId, input.academicYearId, input.semester);
+        const ledger = await db.getCombinedLedger(input.classId, input.academicYearId, input.semester);
         const escape = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
         const csv = [
-          ["NIS", "Nama Siswa", "Mata Pelajaran", "Rata-rata Nilai"].map(escape).join(","),
-          ...rows.map(row => [row.nis, row.studentName, row.subjectName, row.averageScore].map(escape).join(",")),
+          ["NIS", "Nama Siswa", ...ledger.subjectColumns.map(subject => `${subject.name} (Nilai)`), ...ledger.subjectColumns.map(subject => `${subject.name} (Predikat)`), "Rata-rata Akademis", "Predikat Akademis", "Rata-rata Tahfidz", "Predikat Tahfidz", "Jumlah Ayat Tahfidz", "Surah Tahfidz", "Nilai Akhir", "Predikat Akhir"].map(escape).join(","),
+          ...ledger.rows.map(row => [
+            row.nis, row.studentName,
+            ...ledger.subjectColumns.map(subject => row.subjects.find(value => value.id === subject.id)?.score?.toFixed(2) ?? ""),
+            ...ledger.subjectColumns.map(subject => row.subjects.find(value => value.id === subject.id)?.predicate ?? ""),
+            row.academicAverage?.toFixed(2) ?? "", row.academicPredicate ?? "", row.tahfidzAverage?.toFixed(2) ?? "", row.tahfidzPredicate ?? "", row.tahfidzTotalAyat || "", row.tahfidzSurahs.join("; "), row.finalAverage?.toFixed(2) ?? "", row.finalPredicate ?? "",
+          ].map(escape).join(",")),
         ].join("\n");
-        return { fileName: `leger-kelas-${input.classId}-${input.semester}.csv`, csv, rows };
+        return { fileName: `leger-kelas-${input.classId}-${input.semester}.csv`, csv, rows: ledger.rows };
       } catch (error) { asInternalError(error); }
     }),
   }),

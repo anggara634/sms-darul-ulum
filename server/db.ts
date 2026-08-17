@@ -26,6 +26,7 @@ import {
   users,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
+import { buildClassLedger } from "./gradeLogic";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -549,4 +550,23 @@ export async function getLedger(classId: number, academicYearId: number, semeste
     )
     .groupBy(students.id, students.nis, students.fullName, subjects.id, subjects.name)
     .orderBy(asc(students.fullName), asc(subjects.name));
+}
+
+/** Membentuk Leger kelas secara langsung dari seluruh nilai akademis dan Nilai Tahfidz. */
+export async function getCombinedLedger(classId: number, academicYearId: number, semester: "ganjil" | "genap") {
+  const db = await requireDb();
+  const [studentRows, academicRows, tahfidzRows] = await Promise.all([
+    db.select({ id: students.id, nis: students.nis, fullName: students.fullName })
+      .from(students)
+      .where(eq(students.classId, classId))
+      .orderBy(asc(students.fullName)),
+    db.select({ studentId: academicGrades.studentId, subjectId: subjects.id, subjectName: subjects.name, score: academicGrades.score })
+      .from(academicGrades)
+      .innerJoin(subjects, eq(academicGrades.subjectId, subjects.id))
+      .where(and(eq(academicGrades.classId, classId), eq(academicGrades.academicYearId, academicYearId), eq(academicGrades.semester, semester))),
+    db.select({ studentId: tahfidzEvaluations.studentId, surah: tahfidzEvaluations.surah, ayatCount: tahfidzEvaluations.ayatCount, kelancaran: tahfidzEvaluations.kelancaran })
+      .from(tahfidzEvaluations)
+      .where(and(eq(tahfidzEvaluations.classId, classId), eq(tahfidzEvaluations.academicYearId, academicYearId), eq(tahfidzEvaluations.semester, semester))),
+  ]);
+  return buildClassLedger({ classId, students: studentRows, academicGrades: academicRows, tahfidzEvaluations: tahfidzRows });
 }

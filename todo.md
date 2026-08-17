@@ -27,3 +27,10 @@
 - [x] Memverifikasi kompilasi, validasi form, dan tampilan responsif setelah pembaruan input.
 - [x] Memverifikasi validasi otomatis RPP dan penilaian melalui atribut wajib pada UI, validasi server, serta 9 uji regresi; uji browser berbasis sesi ditangguhkan karena memerlukan kredensial pengguna.
 - [x] Menyimpan checkpoint pembaruan form setelah verifikasi selesai.
+- [x] Menambahkan fungsi JavaScript untuk menentukan predikat nilai A, B, C, atau D secara otomatis dan teruji.
+- [x] Membentuk Leger per ID Kelas yang menggabungkan rata-rata mata pelajaran dan ringkasan Tahfidz siswa serta teruji.
+- [x] Menambahkan uji unit untuk ambang predikat dan pengelompokan Leger per kelas.
+- [x] Memverifikasi build dan tampilan Leger gabungan setelah otomatisasi nilai.
+- [x] Memverifikasi route Leger terautentikasi dan struktur tabel gabungan; data tabular menunggu data kelas/siswa operasional karena data uji tidak ditambahkan ke basis data.
+- [x] Menjalankan uji render statis untuk kolom mapel, Tahfidz, nilai akhir, dan predikat pada tabel Leger gabungan.
+- [ ] Menyimpan checkpoint otomatisasi nilai.
