@@ -57,3 +57,5 @@
 - [x] Memverifikasi halaman RPM Deep Learning pada viewport seluler setelah penambahan kolom Mindful, Meaningful, dan Joyful.
 - [x] Menyimpan checkpoint pembaruan form RPM Deep Learning setelah verifikasi selesai.
 - [x] Menyimpan checkpoint pembaruan form RPM Deep Learning.
+- [x] Menilai kompatibilitas aplikasi dengan opsi hosting gratis dan hosting bawaan.
+- [x] Menyusun panduan publikasi aplikasi, konfigurasi akses, dan domain untuk guru.
