@@ -40,3 +40,7 @@
 - [x] Menambahkan tombol Cetak/PDF serta gaya @media print yang menyembunyikan navigasi dan elemen kontrol.
 - [x] Memverifikasi aturan cetak CSS secara eksplisit untuk menyembunyikan navigasi dan kontrol pada halaman rapor.
 - [x] Menyimpan checkpoint fitur ekspor dan cetak rapor.
+- [x] Menyiapkan aset logo resmi SDIT Tahfidzhul Qur'an Darul Ulum untuk penggunaan aplikasi.
+- [x] Menerapkan logo lembaga pada sidebar, halaman masuk, dan header rapor cetak.
+- [x] Memverifikasi tampilan logo pada desktop/mobile dan menjalankan uji regresi identitas lembaga.
+- [ ] Menyimpan checkpoint identitas lembaga.

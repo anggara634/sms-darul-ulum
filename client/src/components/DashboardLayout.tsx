@@ -47,7 +47,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return (
       <div className="min-h-screen paper-grid flex items-center justify-center p-5 grain">
         <section className="max-w-xl w-full bg-[#FCFAF5] border border-[#C8BCA9] p-8 sm:p-14 text-center shadow-[0_24px_80px_rgba(23,55,47,.12)]">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#C68B43] text-[#C68B43]"><BookOpenCheck size={25} /></div>
+          <img src="/manus-storage/logo-sdit-darul-ulum_2a49f4d7.png" alt="Logo SDIT Tahfidzhul Qur'an Darul Ulum" className="mx-auto h-16 w-16 rounded-full border border-[#C68B43] bg-[#FBF6E9] object-contain p-1 shadow-[0_6px_18px_rgba(23,55,47,.12)]" />
           <p className="eyebrow mt-8 text-[#A46C2B]">Sistem Informasi Akademik</p>
           <h1 className="font-display text-4xl sm:text-5xl leading-[.98] mt-3 text-[#17372F]">Darul Ulum</h1>
           <p className="mt-5 text-sm leading-6 text-[#667068]">Masuk untuk mengelola pembelajaran, pencapaian akademis, dan perjalanan Tahfidz peserta didik.</p>
@@ -63,7 +63,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <>
       <div className="border-b border-[#5D766C] px-6 py-7">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center border border-[#B8C5AE] text-[#E8D6A6]"><BookOpenCheck size={20} /></div>
+          <img src="/manus-storage/logo-sdit-darul-ulum_2a49f4d7.png" alt="Logo SDIT Tahfidzhul Qur'an Darul Ulum" className="h-11 w-11 rounded-full border border-[#B8C5AE] bg-[#FBF6E9] object-contain p-0.5" />
           <div><p className="font-display text-xl leading-none text-[#FBF6E9]">Darul Ulum</p><p className="eyebrow mt-1.5 text-[8px] text-[#B8C5AE]">Sistem Akademik</p></div>
         </div>
       </div>
