@@ -55,5 +55,5 @@
 - [x] Menambahkan validasi backend serta kolom input teks Mindful, Meaningful, dan Joyful pada form Tambah/Ubah RPM.
 - [x] Menjalankan pengujian penyimpanan elemen Deep Learning serta memverifikasi build dan tampilan responsif.
 - [x] Memverifikasi halaman RPM Deep Learning pada viewport seluler setelah penambahan kolom Mindful, Meaningful, dan Joyful.
-- [ ] Menyimpan checkpoint pembaruan form RPM Deep Learning setelah verifikasi selesai.
-- [ ] Menyimpan checkpoint pembaruan form RPM Deep Learning.
+- [x] Menyimpan checkpoint pembaruan form RPM Deep Learning setelah verifikasi selesai.
+- [x] Menyimpan checkpoint pembaruan form RPM Deep Learning.
