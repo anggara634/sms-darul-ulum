@@ -49,4 +49,4 @@
 - [x] Memverifikasi ulang bahwa tidak ada label RPP pengguna yang tersisa pada sumber client/server.
 - [x] Menjalankan pemeriksaan tipe, uji regresi, dan screenshot untuk membuktikan navigasi serta formulir RPM aktif.
 - [x] Menjalankan uji regresi label RPM serta memverifikasi kompilasi dan tampilan.
-- [ ] Menyimpan checkpoint pembaruan nomenklatur RPM.
+- [x] Menyimpan checkpoint pembaruan nomenklatur RPM.
