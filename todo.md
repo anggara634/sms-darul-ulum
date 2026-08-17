@@ -33,4 +33,4 @@
 - [x] Memverifikasi build dan tampilan Leger gabungan setelah otomatisasi nilai.
 - [x] Memverifikasi route Leger terautentikasi dan struktur tabel gabungan; data tabular menunggu data kelas/siswa operasional karena data uji tidak ditambahkan ke basis data.
 - [x] Menjalankan uji render statis untuk kolom mapel, Tahfidz, nilai akhir, dan predikat pada tabel Leger gabungan.
-- [ ] Menyimpan checkpoint otomatisasi nilai.
+- [x] Menyimpan checkpoint otomatisasi nilai.
