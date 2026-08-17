@@ -20,4 +20,4 @@
 - [x] Mengganti font tampilan menjadi keluarga Didone yang sesuai dan mengaudit konsistensi tipografi editorial.
 - [x] Melengkapi halaman Guru dengan penghapusan penugasan mata pelajaran dan kelas dari antarmuka.
 - [x] Menambahkan pengujian router untuk alur CRUD utama, ekspor Leger, dan validasi penilaian.
-- [ ] Menyimpan checkpoint final setelah seluruh penyempurnaan diverifikasi.
+- [x] Menyimpan checkpoint final setelah seluruh penyempurnaan diverifikasi.
