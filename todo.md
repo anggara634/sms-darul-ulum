@@ -43,4 +43,4 @@
 - [x] Menyiapkan aset logo resmi SDIT Tahfidzhul Qur'an Darul Ulum untuk penggunaan aplikasi.
 - [x] Menerapkan logo lembaga pada sidebar, halaman masuk, dan header rapor cetak.
 - [x] Memverifikasi tampilan logo pada desktop/mobile dan menjalankan uji regresi identitas lembaga.
-- [ ] Menyimpan checkpoint identitas lembaga.
+- [x] Menyimpan checkpoint identitas lembaga.
