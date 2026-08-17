@@ -50,3 +50,10 @@
 - [x] Menjalankan pemeriksaan tipe, uji regresi, dan screenshot untuk membuktikan navigasi serta formulir RPM aktif.
 - [x] Menjalankan uji regresi label RPM serta memverifikasi kompilasi dan tampilan.
 - [x] Menyimpan checkpoint pembaruan nomenklatur RPM.
+- [x] Merancang kolom penyimpanan Mindful, Meaningful, dan Joyful untuk dokumen RPM.
+- [x] Membuat dan menerapkan migrasi basis data untuk tiga elemen Deep Learning RPM.
+- [x] Menambahkan validasi backend serta kolom input teks Mindful, Meaningful, dan Joyful pada form Tambah/Ubah RPM.
+- [x] Menjalankan pengujian penyimpanan elemen Deep Learning serta memverifikasi build dan tampilan responsif.
+- [x] Memverifikasi halaman RPM Deep Learning pada viewport seluler setelah penambahan kolom Mindful, Meaningful, dan Joyful.
+- [ ] Menyimpan checkpoint pembaruan form RPM Deep Learning setelah verifikasi selesai.
+- [ ] Menyimpan checkpoint pembaruan form RPM Deep Learning.

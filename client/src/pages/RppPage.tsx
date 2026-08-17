@@ -4,7 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-type RpmRow = { id: number; title: string; teacherId: number; teacherName: string; subjectId: number; subjectName: string; classId: number; className: string; academicYearId: number; academicYearName: string; semester: "ganjil" | "genap"; learningObjectives: string; content: string | null; documentUrl: string | null; status: "draft" | "published"; updatedAt: Date };
+type RpmRow = { id: number; title: string; teacherId: number; teacherName: string; subjectId: number; subjectName: string; classId: number; className: string; academicYearId: number; academicYearName: string; semester: "ganjil" | "genap"; learningObjectives: string; content: string | null; mindfulElement: string | null; meaningfulElement: string | null; joyfulElement: string | null; documentUrl: string | null; status: "draft" | "published"; updatedAt: Date };
 type RpmDocument = { fileName: string; contentType: "application/pdf" | "application/msword" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"; base64: string };
 
 function asBase64(file: File) {
@@ -58,6 +58,7 @@ export default function RppPage() {
       title: String(formData.get("title")).trim(), subjectId: Number(formData.get("subjectId")), classId: Number(formData.get("classId")),
       academicYearId: Number(formData.get("academicYearId")), semester: String(formData.get("semester")) as "ganjil" | "genap",
       learningObjectives: String(formData.get("learningObjectives")).trim(), content: String(formData.get("content")).trim(),
+      mindfulElement: String(formData.get("mindfulElement")).trim(), meaningfulElement: String(formData.get("meaningfulElement")).trim(), joyfulElement: String(formData.get("joyfulElement")).trim(),
       status: String(formData.get("status")) as "draft" | "published", ...(documentFile ? { documentFile } : {}),
     };
     if (editing) update.mutate({ id: editing.id, data: values });
@@ -79,6 +80,10 @@ export default function RppPage() {
         <div className="sm:col-span-2"><Field label="File Upload RPM"><input required={!editing?.documentUrl} name="documentFile" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className={`${inputClass} cursor-pointer file:mr-4 file:border-0 file:bg-[#17372F] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#FAF6ED]`} /><p className="mt-2 text-xs text-[#7D827B]">Format PDF, DOC, atau DOCX. Maksimal 5 MB.{editing?.documentUrl ? " Unggah file baru untuk mengganti dokumen saat ini." : ""}</p></Field></div>
         <div className="sm:col-span-2"><Field label="Tujuan pembelajaran"><textarea required minLength={5} name="learningObjectives" defaultValue={editing?.learningObjectives} rows={3} placeholder="Tuliskan tujuan pembelajaran" className={inputClass} /></Field></div>
         <div className="sm:col-span-2"><Field label="Materi RPM"><textarea required minLength={5} name="content" defaultValue={editing?.content || ""} rows={5} placeholder="Tuliskan materi dan rangkaian kegiatan pembelajaran mendalam" className={inputClass} /></Field></div>
+        <div className="sm:col-span-2 border-t border-[#D5CCBD] pt-5"><p className="eyebrow text-[#9B7A37]">Elemen Deep Learning</p><p className="mt-2 text-sm leading-6 text-[#69746C]">Jelaskan bagaimana pengalaman belajar dirancang agar penuh perhatian, bermakna, dan menyenangkan bagi peserta didik.</p></div>
+        <div className="sm:col-span-2"><Field label="Elemen Mindful (Keterlibatan Pemikiran)"><textarea required minLength={5} name="mindfulElement" defaultValue={editing?.mindfulElement || ""} rows={3} placeholder="Jelaskan aktivitas yang melibatkan pemikiran sadar, refleksi, dan fokus peserta didik." className={inputClass} /></Field></div>
+        <div className="sm:col-span-2"><Field label="Elemen Meaningful (Kebermaknaan)"><textarea required minLength={5} name="meaningfulElement" defaultValue={editing?.meaningfulElement || ""} rows={3} placeholder="Jelaskan keterkaitan materi dengan pengalaman nyata dan konteks kehidupan peserta didik." className={inputClass} /></Field></div>
+        <div className="sm:col-span-2"><Field label="Elemen Joyful (Kesenangan Belajar)"><textarea required minLength={5} name="joyfulElement" defaultValue={editing?.joyfulElement || ""} rows={3} placeholder="Jelaskan strategi agar pembelajaran terasa aman, positif, aktif, dan menyenangkan." className={inputClass} /></Field></div>
       </div>
     </FormModal>}
   </div>;

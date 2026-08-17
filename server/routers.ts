@@ -213,6 +213,7 @@ export const appRouter = router({
     create: protectedProcedure.input(z.object({
       title: z.string().min(3).max(220), teacherId: z.number().int().positive().optional(), subjectId: z.number().int().positive(), classId: z.number().int().positive(),
       academicYearId: z.number().int().positive(), semester: semesterSchema, learningObjectives: z.string().min(5), content: z.string().min(5),
+      mindfulElement: z.string().min(5).max(4000), meaningfulElement: z.string().min(5).max(4000), joyfulElement: z.string().min(5).max(4000),
       documentUrl: z.string().url().max(500).nullable().optional(), documentFile: rppFileSchema.optional(), status: z.enum(["draft", "published"]).default("draft"),
     })).mutation(async ({ input, ctx }) => {
       try {
@@ -230,6 +231,7 @@ export const appRouter = router({
     update: protectedProcedure.input(z.object({ id: z.number().int().positive(), data: z.object({
       title: z.string().min(3).max(220).optional(), subjectId: z.number().int().positive().optional(), classId: z.number().int().positive().optional(),
       academicYearId: z.number().int().positive().optional(), semester: semesterSchema.optional(), learningObjectives: z.string().min(5).optional(), content: z.string().min(5).optional(),
+      mindfulElement: z.string().min(5).max(4000).optional(), meaningfulElement: z.string().min(5).max(4000).optional(), joyfulElement: z.string().min(5).max(4000).optional(),
       documentUrl: z.string().url().max(500).nullable().optional(), documentFile: rppFileSchema.optional(), status: z.enum(["draft", "published"]).optional(),
     }) })).mutation(async ({ input, ctx }) => {
       try {
