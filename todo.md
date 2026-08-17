@@ -34,3 +34,9 @@
 - [x] Memverifikasi route Leger terautentikasi dan struktur tabel gabungan; data tabular menunggu data kelas/siswa operasional karena data uji tidak ditambahkan ke basis data.
 - [x] Menjalankan uji render statis untuk kolom mapel, Tahfidz, nilai akhir, dan predikat pada tabel Leger gabungan.
 - [x] Menyimpan checkpoint otomatisasi nilai.
+- [x] Merancang format data Leger dan Rapor Siswa untuk ekspor Excel serta cetak resmi.
+- [x] Menambahkan tombol Ekspor Excel pada tabel Leger menggunakan SheetJS.
+- [x] Menambahkan halaman Rapor Siswa dengan tabel nilai akademis dan Tahfidz.
+- [x] Menambahkan tombol Cetak/PDF serta gaya @media print yang menyembunyikan navigasi dan elemen kontrol.
+- [x] Memverifikasi aturan cetak CSS secara eksplisit untuk menyembunyikan navigasi dan kontrol pada halaman rapor.
+- [ ] Menyimpan checkpoint fitur ekspor dan cetak rapor.

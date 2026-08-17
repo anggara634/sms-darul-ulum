@@ -7,6 +7,7 @@ import GradesPage from "@/pages/GradesPage";
 import LedgerPage from "@/pages/LedgerPage";
 import NotFound from "@/pages/NotFound";
 import RppPage from "@/pages/RppPage";
+import StudentReportPage from "@/pages/StudentReportPage";
 import StudentsPage from "@/pages/StudentsPage";
 import TahfidzPage from "@/pages/TahfidzPage";
 import TeachersPage from "@/pages/TeachersPage";
@@ -25,6 +26,7 @@ function Router() {
     <Route path="/rpp">{() => <Shell><RppPage /></Shell>}</Route>
     <Route path="/nilai-akademis">{() => <Shell><GradesPage /></Shell>}</Route>
     <Route path="/leger">{() => <Shell><LedgerPage /></Shell>}</Route>
+    <Route path="/rapor">{() => <Shell><StudentReportPage /></Shell>}</Route>
     <Route path="/nilai-tahfidz">{() => <Shell><TahfidzPage /></Shell>}</Route>
     <Route path="/404" component={NotFound} />
     <Route component={NotFound} />

@@ -48,3 +48,17 @@ button { cursor: pointer; }
   .motion-enter { animation: rise-in .35s cubic-bezier(.23,1,.32,1) both; }
   @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 }
+
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; color: #111 !important; }
+  aside, header, .no-print, .grain::after { display: none !important; }
+  main { min-height: auto !important; padding: 0 !important; }
+  .rapor-print { max-width: none !important; box-shadow: none !important; padding: 0 !important; background: #fff !important; }
+  .rapor-print .rapor-header { border-color: #111 !important; }
+  .rapor-print .section-label { color: #111 !important; }
+  .rapor-table th, .rapor-table td { border: 1px solid #222 !important; padding: 7px 8px !important; color: #111 !important; }
+  .rapor-table th { background: #f0f0f0 !important; text-align: left; }
+  .rapor-table tr { break-inside: avoid; }
+  .rapor-signature { break-inside: avoid; }
+}

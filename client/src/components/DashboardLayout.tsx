@@ -27,6 +27,7 @@ const navigation: NavItem[] = [
   { label: "RPP", path: "/rpp", icon: FileText },
   { label: "Nilai Akademis", path: "/nilai-akademis", icon: ChartNoAxesColumnIncreasing },
   { label: "Leger", path: "/leger", icon: TableProperties, adminOnly: true },
+  { label: "Rapor Siswa", path: "/rapor", icon: FileText, adminOnly: true },
   { label: "Nilai Tahfidz", path: "/nilai-tahfidz", icon: BookOpenCheck },
 ];
 
