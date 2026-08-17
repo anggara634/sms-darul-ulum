@@ -39,4 +39,4 @@
 - [x] Menambahkan halaman Rapor Siswa dengan tabel nilai akademis dan Tahfidz.
 - [x] Menambahkan tombol Cetak/PDF serta gaya @media print yang menyembunyikan navigasi dan elemen kontrol.
 - [x] Memverifikasi aturan cetak CSS secara eksplisit untuk menyembunyikan navigasi dan kontrol pada halaman rapor.
-- [ ] Menyimpan checkpoint fitur ekspor dan cetak rapor.
+- [x] Menyimpan checkpoint fitur ekspor dan cetak rapor.
