@@ -49,8 +49,10 @@ describe("school access control", () => {
       semester: "ganjil",
       surah: "Al-Fatihah",
       ayatRange: "1–7",
+      ayatCount: 7,
       juz: 31,
       kelancaran: 90,
+      fluencyPredicate: "mumtaz",
       evaluatedAt: "2026-08-17",
     })).rejects.toMatchObject<Partial<TRPCError>>({ code: "BAD_REQUEST" });
   });

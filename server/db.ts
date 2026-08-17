@@ -485,8 +485,10 @@ export async function listTahfidzForUser(user: User) {
       semester: tahfidzEvaluations.semester,
       surah: tahfidzEvaluations.surah,
       ayatRange: tahfidzEvaluations.ayatRange,
+      ayatCount: tahfidzEvaluations.ayatCount,
       juz: tahfidzEvaluations.juz,
       kelancaran: tahfidzEvaluations.kelancaran,
+      fluencyPredicate: tahfidzEvaluations.fluencyPredicate,
       notes: tahfidzEvaluations.notes,
       evaluatedAt: tahfidzEvaluations.evaluatedAt,
     })

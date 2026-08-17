@@ -45,11 +45,18 @@ describe("school module router contracts", () => {
 
   it("menulis RPP guru pada penugasan kelas yang tervalidasi", async () => {
     const result = await appRouter.createCaller(context("teacher")).lessonPlans.create({
-      title: "Adab Menuntut Ilmu", subjectId: 1, classId: 3, academicYearId: 1, semester: "ganjil", learningObjectives: "Peserta didik memahami adab belajar.", status: "draft",
+      title: "Adab Menuntut Ilmu", subjectId: 1, classId: 3, academicYearId: 1, semester: "ganjil", learningObjectives: "Peserta didik memahami adab belajar.", content: "Materi dan rangkaian kegiatan pembelajaran.", documentUrl: "https://example.test/rpp-adab.pdf", status: "draft",
     });
     expect(result).toEqual({ id: 104 });
     expect(dbMocks.assertTeacherAssignment).toHaveBeenCalledWith(expect.objectContaining({ role: "teacher" }), 3, 1, 1);
     expect(dbMocks.createLessonPlan).toHaveBeenCalledWith(expect.objectContaining({ teacherId: 14, classId: 3, subjectId: 1 }));
+  });
+
+  it("menolak RPP yang tidak menyertakan dokumen", async () => {
+    const caller = appRouter.createCaller(context("teacher"));
+    await expect(caller.lessonPlans.create({
+      title: "Adab Menuntut Ilmu", subjectId: 1, classId: 3, academicYearId: 1, semester: "ganjil", learningObjectives: "Peserta didik memahami adab belajar.", content: "Materi dan rangkaian kegiatan pembelajaran.", status: "draft",
+    })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("menghasilkan konten CSV Leger yang siap diunduh", async () => {

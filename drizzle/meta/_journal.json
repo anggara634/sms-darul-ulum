@@ -15,6 +15,13 @@
       "when": 1786964005246,
       "tag": "0001_striped_stingray",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1786965307407,
+      "tag": "0002_clever_dazzler",
+      "breakpoints": true
     }
   ]
 }

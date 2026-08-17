@@ -1,0 +1,2 @@
+ALTER TABLE `tahfidz_evaluations` ADD `ayatCount` int NOT NULL;--> statement-breakpoint
+ALTER TABLE `tahfidz_evaluations` ADD `fluencyPredicate` enum('mumtaz','jayyid_jiddan','jayyid','perlu_bimbingan') NOT NULL;

@@ -21,3 +21,9 @@
 - [x] Melengkapi halaman Guru dengan penghapusan penugasan mata pelajaran dan kelas dari antarmuka.
 - [x] Menambahkan pengujian router untuk alur CRUD utama, ekspor Leger, dan validasi penilaian.
 - [x] Menyimpan checkpoint final setelah seluruh penyempurnaan diverifikasi.
+- [x] Menambahkan field upload dokumen dan validasi wajib pada form Input RPP.
+- [x] Menyempurnakan form Nilai Akademis dengan pemilihan siswa dan validasi wajib.
+- [x] Menyempurnakan form Nilai Tahfidz dengan pilihan siswa, nama Surah, jumlah Ayat, dan predikat Kelancaran.
+- [x] Memverifikasi kompilasi, validasi form, dan tampilan responsif setelah pembaruan input.
+- [x] Memverifikasi validasi otomatis RPP dan penilaian melalui atribut wajib pada UI, validasi server, serta 9 uji regresi; uji browser berbasis sesi ditangguhkan karena memerlukan kredensial pengguna.
+- [ ] Menyimpan checkpoint pembaruan form setelah verifikasi selesai.

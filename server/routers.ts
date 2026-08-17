@@ -5,9 +5,23 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import * as db from "./db";
+import { storagePut } from "./storage";
 
 const semesterSchema = z.enum(["ganjil", "genap"]);
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD.");
+const rppFileSchema = z.object({
+  fileName: z.string().min(1).max(160).regex(/\.(pdf|doc|docx)$/i, "Berkas RPP harus PDF, DOC, atau DOCX."),
+  contentType: z.enum(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]),
+  base64: z.string().min(1).max(7_000_000),
+});
+
+async function storeRppDocument(userId: number, file: z.infer<typeof rppFileSchema>) {
+  const content = Buffer.from(file.base64, "base64");
+  if (content.length > 5 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Ukuran dokumen RPP maksimal 5 MB." });
+  const safeFileName = file.fileName.replace(/[^a-zA-Z0-9._-]/g, "-");
+  const stored = await storagePut(`rpp/${userId}/${Date.now()}-${safeFileName}`, content, file.contentType);
+  return stored.url;
+}
 
 function asInternalError(error: unknown) {
   if (error instanceof TRPCError) throw error;
@@ -198,29 +212,34 @@ export const appRouter = router({
     list: protectedProcedure.query(({ ctx }) => db.listLessonPlansForUser(ctx.user)),
     create: protectedProcedure.input(z.object({
       title: z.string().min(3).max(220), teacherId: z.number().int().positive().optional(), subjectId: z.number().int().positive(), classId: z.number().int().positive(),
-      academicYearId: z.number().int().positive(), semester: semesterSchema, learningObjectives: z.string().min(5), content: z.string().nullable().optional(),
-      documentUrl: z.string().url().max(500).nullable().optional(), status: z.enum(["draft", "published"]).default("draft"),
+      academicYearId: z.number().int().positive(), semester: semesterSchema, learningObjectives: z.string().min(5), content: z.string().min(5),
+      documentUrl: z.string().url().max(500).nullable().optional(), documentFile: rppFileSchema.optional(), status: z.enum(["draft", "published"]).default("draft"),
     })).mutation(async ({ input, ctx }) => {
       try {
         const teacher = await db.assertTeacherAssignment(ctx.user, input.classId, input.subjectId, input.academicYearId);
         const teacherId = ctx.user.role === "admin" ? input.teacherId : teacher?.id;
         if (!teacherId) throw new TRPCError({ code: "BAD_REQUEST", message: "Pilih guru penulis RPP." });
-        const id = await db.createLessonPlan({ ...input, teacherId });
+        const documentUrl = input.documentFile ? await storeRppDocument(ctx.user.id, input.documentFile) : input.documentUrl;
+        if (!documentUrl) throw new TRPCError({ code: "BAD_REQUEST", message: "Unggah dokumen RPP terlebih dahulu." });
+        const { documentFile: _documentFile, ...values } = input;
+        const id = await db.createLessonPlan({ ...values, documentUrl, teacherId });
         await db.createActivity(ctx.user.id, "RPP", "create", `Menambahkan RPP ${input.title}.`, id);
         return { id };
       } catch (error) { asInternalError(error); }
     }),
     update: protectedProcedure.input(z.object({ id: z.number().int().positive(), data: z.object({
       title: z.string().min(3).max(220).optional(), subjectId: z.number().int().positive().optional(), classId: z.number().int().positive().optional(),
-      academicYearId: z.number().int().positive().optional(), semester: semesterSchema.optional(), learningObjectives: z.string().min(5).optional(), content: z.string().nullable().optional(),
-      documentUrl: z.string().url().max(500).nullable().optional(), status: z.enum(["draft", "published"]).optional(),
+      academicYearId: z.number().int().positive().optional(), semester: semesterSchema.optional(), learningObjectives: z.string().min(5).optional(), content: z.string().min(5).optional(),
+      documentUrl: z.string().url().max(500).nullable().optional(), documentFile: rppFileSchema.optional(), status: z.enum(["draft", "published"]).optional(),
     }) })).mutation(async ({ input, ctx }) => {
       try {
         const current = await db.getLessonPlan(input.id);
         if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "RPP tidak ditemukan." });
         const teacher = await db.assertTeacherAssignment(ctx.user, input.data.classId ?? current.classId, input.data.subjectId ?? current.subjectId, input.data.academicYearId ?? current.academicYearId);
         if (ctx.user.role !== "admin" && teacher?.id !== current.teacherId) throw new TRPCError({ code: "FORBIDDEN", message: "Anda hanya dapat mengubah RPP milik sendiri." });
-        await db.updateLessonPlan(input.id, input.data);
+        const documentUrl = input.data.documentFile ? await storeRppDocument(ctx.user.id, input.data.documentFile) : input.data.documentUrl;
+        const { documentFile: _documentFile, ...values } = input.data;
+        await db.updateLessonPlan(input.id, { ...values, ...(documentUrl !== undefined ? { documentUrl } : {}) });
         await db.createActivity(ctx.user.id, "RPP", "update", "Memperbarui RPP.", input.id);
         return { success: true };
       } catch (error) { asInternalError(error); }
@@ -314,8 +333,8 @@ export const appRouter = router({
     list: protectedProcedure.query(({ ctx }) => db.listTahfidzForUser(ctx.user)),
     create: protectedProcedure.input(z.object({
       studentId: z.number().int().positive(), classId: z.number().int().positive(), teacherId: z.number().int().positive().optional(), academicYearId: z.number().int().positive(),
-      semester: semesterSchema, surah: z.string().min(2).max(120), ayatRange: z.string().min(1).max(80), juz: z.number().int().min(1).max(30),
-      kelancaran: z.number().min(0).max(100), notes: z.string().nullable().optional(), evaluatedAt: dateSchema,
+      semester: semesterSchema, surah: z.string().min(2).max(120), ayatRange: z.string().min(1).max(80), ayatCount: z.number().int().min(1).max(286), juz: z.number().int().min(1).max(30),
+      kelancaran: z.number().min(0).max(100), fluencyPredicate: z.enum(["mumtaz", "jayyid_jiddan", "jayyid", "perlu_bimbingan"]), notes: z.string().nullable().optional(), evaluatedAt: dateSchema,
     })).mutation(async ({ input, ctx }) => {
       try {
         const teacher = await db.assertTeacherAssignment(ctx.user, input.classId);
@@ -329,8 +348,8 @@ export const appRouter = router({
     }),
     update: protectedProcedure.input(z.object({ id: z.number().int().positive(), data: z.object({
       studentId: z.number().int().positive().optional(), classId: z.number().int().positive().optional(), academicYearId: z.number().int().positive().optional(), semester: semesterSchema.optional(),
-      surah: z.string().min(2).max(120).optional(), ayatRange: z.string().min(1).max(80).optional(), juz: z.number().int().min(1).max(30).optional(),
-      kelancaran: z.number().min(0).max(100).optional(), notes: z.string().nullable().optional(), evaluatedAt: dateSchema.optional(),
+      surah: z.string().min(2).max(120).optional(), ayatRange: z.string().min(1).max(80).optional(), ayatCount: z.number().int().min(1).max(286).optional(), juz: z.number().int().min(1).max(30).optional(),
+      kelancaran: z.number().min(0).max(100).optional(), fluencyPredicate: z.enum(["mumtaz", "jayyid_jiddan", "jayyid", "perlu_bimbingan"]).optional(), notes: z.string().nullable().optional(), evaluatedAt: dateSchema.optional(),
     }) })).mutation(async ({ input, ctx }) => {
       try {
         const current = await db.getTahfidzEvaluation(input.id);
