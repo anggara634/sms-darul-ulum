@@ -10,14 +10,14 @@ import { storagePut } from "./storage";
 const semesterSchema = z.enum(["ganjil", "genap"]);
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD.");
 const rppFileSchema = z.object({
-  fileName: z.string().min(1).max(160).regex(/\.(pdf|doc|docx)$/i, "Berkas RPP harus PDF, DOC, atau DOCX."),
+  fileName: z.string().min(1).max(160).regex(/\.(pdf|doc|docx)$/i, "Berkas RPM harus PDF, DOC, atau DOCX."),
   contentType: z.enum(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]),
   base64: z.string().min(1).max(7_000_000),
 });
 
 async function storeRppDocument(userId: number, file: z.infer<typeof rppFileSchema>) {
   const content = Buffer.from(file.base64, "base64");
-  if (content.length > 5 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Ukuran dokumen RPP maksimal 5 MB." });
+  if (content.length > 5 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Ukuran dokumen RPM maksimal 5 MB." });
   const safeFileName = file.fileName.replace(/[^a-zA-Z0-9._-]/g, "-");
   const stored = await storagePut(`rpp/${userId}/${Date.now()}-${safeFileName}`, content, file.contentType);
   return stored.url;
@@ -218,12 +218,12 @@ export const appRouter = router({
       try {
         const teacher = await db.assertTeacherAssignment(ctx.user, input.classId, input.subjectId, input.academicYearId);
         const teacherId = ctx.user.role === "admin" ? input.teacherId : teacher?.id;
-        if (!teacherId) throw new TRPCError({ code: "BAD_REQUEST", message: "Pilih guru penulis RPP." });
+        if (!teacherId) throw new TRPCError({ code: "BAD_REQUEST", message: "Pilih guru penulis RPM." });
         const documentUrl = input.documentFile ? await storeRppDocument(ctx.user.id, input.documentFile) : input.documentUrl;
-        if (!documentUrl) throw new TRPCError({ code: "BAD_REQUEST", message: "Unggah dokumen RPP terlebih dahulu." });
+        if (!documentUrl) throw new TRPCError({ code: "BAD_REQUEST", message: "Unggah dokumen RPM terlebih dahulu." });
         const { documentFile: _documentFile, ...values } = input;
         const id = await db.createLessonPlan({ ...values, documentUrl, teacherId });
-        await db.createActivity(ctx.user.id, "RPP", "create", `Menambahkan RPP ${input.title}.`, id);
+        await db.createActivity(ctx.user.id, "RPM", "create", `Menambahkan RPM ${input.title}.`, id);
         return { id };
       } catch (error) { asInternalError(error); }
     }),
@@ -234,24 +234,24 @@ export const appRouter = router({
     }) })).mutation(async ({ input, ctx }) => {
       try {
         const current = await db.getLessonPlan(input.id);
-        if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "RPP tidak ditemukan." });
+        if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "RPM tidak ditemukan." });
         const teacher = await db.assertTeacherAssignment(ctx.user, input.data.classId ?? current.classId, input.data.subjectId ?? current.subjectId, input.data.academicYearId ?? current.academicYearId);
-        if (ctx.user.role !== "admin" && teacher?.id !== current.teacherId) throw new TRPCError({ code: "FORBIDDEN", message: "Anda hanya dapat mengubah RPP milik sendiri." });
+        if (ctx.user.role !== "admin" && teacher?.id !== current.teacherId) throw new TRPCError({ code: "FORBIDDEN", message: "Anda hanya dapat mengubah RPM milik sendiri." });
         const documentUrl = input.data.documentFile ? await storeRppDocument(ctx.user.id, input.data.documentFile) : input.data.documentUrl;
         const { documentFile: _documentFile, ...values } = input.data;
         await db.updateLessonPlan(input.id, { ...values, ...(documentUrl !== undefined ? { documentUrl } : {}) });
-        await db.createActivity(ctx.user.id, "RPP", "update", "Memperbarui RPP.", input.id);
+        await db.createActivity(ctx.user.id, "RPM", "update", "Memperbarui RPM.", input.id);
         return { success: true };
       } catch (error) { asInternalError(error); }
     }),
     delete: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
       try {
         const current = await db.getLessonPlan(input.id);
-        if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "RPP tidak ditemukan." });
+        if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "RPM tidak ditemukan." });
         const teacher = await db.assertTeacherAssignment(ctx.user, current.classId, current.subjectId, current.academicYearId);
-        if (ctx.user.role !== "admin" && teacher?.id !== current.teacherId) throw new TRPCError({ code: "FORBIDDEN", message: "Anda hanya dapat menghapus RPP milik sendiri." });
+        if (ctx.user.role !== "admin" && teacher?.id !== current.teacherId) throw new TRPCError({ code: "FORBIDDEN", message: "Anda hanya dapat menghapus RPM milik sendiri." });
         await db.deleteLessonPlan(input.id);
-        await db.createActivity(ctx.user.id, "RPP", "delete", "Menghapus RPP.", input.id);
+        await db.createActivity(ctx.user.id, "RPM", "delete", "Menghapus RPM.", input.id);
         return { success: true };
       } catch (error) { asInternalError(error); }
     }),

@@ -24,7 +24,7 @@ const navigation: NavItem[] = [
   { label: "Data Siswa", path: "/siswa", icon: GraduationCap, adminOnly: true },
   { label: "Kelas", path: "/kelas", icon: TableProperties, adminOnly: true },
   { label: "Guru", path: "/guru", icon: UsersRound, adminOnly: true },
-  { label: "RPP", path: "/rpp", icon: FileText },
+  { label: "RPM", path: "/rpp", icon: FileText },
   { label: "Nilai Akademis", path: "/nilai-akademis", icon: ChartNoAxesColumnIncreasing },
   { label: "Leger", path: "/leger", icon: TableProperties, adminOnly: true },
   { label: "Rapor Siswa", path: "/rapor", icon: FileText, adminOnly: true },

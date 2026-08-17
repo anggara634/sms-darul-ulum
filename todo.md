@@ -44,3 +44,9 @@
 - [x] Menerapkan logo lembaga pada sidebar, halaman masuk, dan header rapor cetak.
 - [x] Memverifikasi tampilan logo pada desktop/mobile dan menjalankan uji regresi identitas lembaga.
 - [x] Menyimpan checkpoint identitas lembaga.
+- [x] Menemukan semua label antarmuka RPP yang muncul pada navigasi, halaman, formulir, dan tombol aksi.
+- [x] Mengganti label RPP menjadi RPM secara konsisten untuk kurikulum Deep Learning.
+- [x] Memverifikasi ulang bahwa tidak ada label RPP pengguna yang tersisa pada sumber client/server.
+- [x] Menjalankan pemeriksaan tipe, uji regresi, dan screenshot untuk membuktikan navigasi serta formulir RPM aktif.
+- [x] Menjalankan uji regresi label RPM serta memverifikasi kompilasi dan tampilan.
+- [ ] Menyimpan checkpoint pembaruan nomenklatur RPM.
