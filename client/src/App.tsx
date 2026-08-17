@@ -1,42 +1,34 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import DashboardLayout from "@/components/DashboardLayout";
+import ClassesPage from "@/pages/ClassesPage";
+import DashboardPage from "@/pages/Home";
+import GradesPage from "@/pages/GradesPage";
+import LedgerPage from "@/pages/LedgerPage";
 import NotFound from "@/pages/NotFound";
+import RppPage from "@/pages/RppPage";
+import StudentsPage from "@/pages/StudentsPage";
+import TahfidzPage from "@/pages/TahfidzPage";
+import TeachersPage from "@/pages/TeachersPage";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
+
+function Shell({ children }: { children: React.ReactNode }) { return <DashboardLayout>{children}</DashboardLayout>; }
 
 function Router() {
-  // make sure to consider if you need authentication for certain routes
-  return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
-  );
+  return <Switch>
+    <Route path="/">{() => <Shell><DashboardPage /></Shell>}</Route>
+    <Route path="/siswa">{() => <Shell><StudentsPage /></Shell>}</Route>
+    <Route path="/kelas">{() => <Shell><ClassesPage /></Shell>}</Route>
+    <Route path="/guru">{() => <Shell><TeachersPage /></Shell>}</Route>
+    <Route path="/rpp">{() => <Shell><RppPage /></Shell>}</Route>
+    <Route path="/nilai-akademis">{() => <Shell><GradesPage /></Shell>}</Route>
+    <Route path="/leger">{() => <Shell><LedgerPage /></Shell>}</Route>
+    <Route path="/nilai-tahfidz">{() => <Shell><TahfidzPage /></Shell>}</Route>
+    <Route path="/404" component={NotFound} />
+    <Route component={NotFound} />
+  </Switch>;
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
-function App() {
-  return (
-    <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
-  );
-}
-
-export default App;
+export default function App() { return <ErrorBoundary><ThemeProvider defaultTheme="light"><TooltipProvider><Toaster /><Router /></TooltipProvider></ThemeProvider></ErrorBoundary>; }

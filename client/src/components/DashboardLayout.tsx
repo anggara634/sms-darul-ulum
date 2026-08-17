@@ -1,262 +1,101 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarTrigger,
-  useSidebar,
-} from "@/components/ui/sidebar";
 import { startLogin } from "@/const";
-import { useIsMobile } from "@/hooks/useMobile";
-import { LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
-import { CSSProperties, useEffect, useRef, useState } from "react";
+import {
+  BookOpenCheck,
+  ChartNoAxesColumnIncreasing,
+  ChevronRight,
+  FileText,
+  GraduationCap,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ShieldCheck,
+  TableProperties,
+  UsersRound,
+  X,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
-import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
-import { Button } from "./ui/button";
 
-const menuItems = [
-  { icon: LayoutDashboard, label: "Page 1", path: "/" },
-  { icon: Users, label: "Page 2", path: "/some-path" },
+type NavItem = { label: string; path: string; icon: typeof LayoutDashboard; adminOnly?: boolean };
+
+const navigation: NavItem[] = [
+  { label: "Beranda", path: "/", icon: LayoutDashboard },
+  { label: "Data Siswa", path: "/siswa", icon: GraduationCap, adminOnly: true },
+  { label: "Kelas", path: "/kelas", icon: TableProperties, adminOnly: true },
+  { label: "Guru", path: "/guru", icon: UsersRound, adminOnly: true },
+  { label: "RPP", path: "/rpp", icon: FileText },
+  { label: "Nilai Akademis", path: "/nilai-akademis", icon: ChartNoAxesColumnIncreasing },
+  { label: "Leger", path: "/leger", icon: TableProperties, adminOnly: true },
+  { label: "Nilai Tahfidz", path: "/nilai-tahfidz", icon: BookOpenCheck },
 ];
 
-const SIDEBAR_WIDTH_KEY = "sidebar-width";
-const DEFAULT_WIDTH = 280;
-const MIN_WIDTH = 200;
-const MAX_WIDTH = 480;
+const pageTitles: Record<string, string> = Object.fromEntries(navigation.map(item => [item.path, item.label]));
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [sidebarWidth, setSidebarWidth] = useState(() => {
-    const saved = localStorage.getItem(SIDEBAR_WIDTH_KEY);
-    return saved ? parseInt(saved, 10) : DEFAULT_WIDTH;
-  });
-  const { loading, user } = useAuth();
-
-  useEffect(() => {
-    localStorage.setItem(SIDEBAR_WIDTH_KEY, sidebarWidth.toString());
-  }, [sidebarWidth]);
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const { user, loading, logout } = useAuth();
+  const [location, setLocation] = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const visibleNav = useMemo(() => navigation.filter(item => !item.adminOnly || user?.role === "admin"), [user?.role]);
 
   if (loading) {
-    return <DashboardLayoutSkeleton />
+    return <div className="min-h-screen bg-[#F5F1E8] paper-grid flex items-center justify-center"><div className="h-9 w-9 rounded-full border-2 border-[#17372F] border-t-transparent animate-spin" /></div>;
   }
 
   if (!user) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="flex flex-col items-center gap-8 p-8 max-w-md w-full">
-          <div className="flex flex-col items-center gap-6">
-            <h1 className="text-2xl font-semibold tracking-tight text-center">
-              Sign in to continue
-            </h1>
-            <p className="text-sm text-muted-foreground text-center max-w-sm">
-              Access to this dashboard requires authentication. Continue to launch the login flow.
-            </p>
-          </div>
-          <Button
-            onClick={() => startLogin()}
-            size="lg"
-            className="w-full shadow-lg hover:shadow-xl transition-all"
-          >
-            Sign in
-          </Button>
-        </div>
+      <div className="min-h-screen paper-grid flex items-center justify-center p-5 grain">
+        <section className="max-w-xl w-full bg-[#FCFAF5] border border-[#C8BCA9] p-8 sm:p-14 text-center shadow-[0_24px_80px_rgba(23,55,47,.12)]">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#C68B43] text-[#C68B43]"><BookOpenCheck size={25} /></div>
+          <p className="eyebrow mt-8 text-[#A46C2B]">Sistem Informasi Akademik</p>
+          <h1 className="font-display text-4xl sm:text-5xl leading-[.98] mt-3 text-[#17372F]">Darul Ulum</h1>
+          <p className="mt-5 text-sm leading-6 text-[#667068]">Masuk untuk mengelola pembelajaran, pencapaian akademis, dan perjalanan Tahfidz peserta didik.</p>
+          <button onClick={() => startLogin()} className="mt-8 w-full bg-[#17372F] px-5 py-3.5 text-xs font-semibold uppercase tracking-[.14em] text-[#FAF6ED] transition-transform duration-150 active:scale-[.98] hover:bg-[#21483E]">Masuk ke sistem</button>
+        </section>
       </div>
     );
   }
 
-  return (
-    <SidebarProvider
-      style={
-        {
-          "--sidebar-width": `${sidebarWidth}px`,
-        } as CSSProperties
-      }
-    >
-      <DashboardLayoutContent setSidebarWidth={setSidebarWidth}>
-        {children}
-      </DashboardLayoutContent>
-    </SidebarProvider>
-  );
-}
-
-type DashboardLayoutContentProps = {
-  children: React.ReactNode;
-  setSidebarWidth: (width: number) => void;
-};
-
-function DashboardLayoutContent({
-  children,
-  setSidebarWidth,
-}: DashboardLayoutContentProps) {
-  const { user, logout } = useAuth();
-  const [location, setLocation] = useLocation();
-  const { state, toggleSidebar } = useSidebar();
-  const isCollapsed = state === "collapsed";
-  const [isResizing, setIsResizing] = useState(false);
-  const sidebarRef = useRef<HTMLDivElement>(null);
-  const activeMenuItem = menuItems.find(item => item.path === location);
-  const isMobile = useIsMobile();
-
-  useEffect(() => {
-    if (isCollapsed) {
-      setIsResizing(false);
-    }
-  }, [isCollapsed]);
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isResizing) return;
-
-      const sidebarLeft = sidebarRef.current?.getBoundingClientRect().left ?? 0;
-      const newWidth = e.clientX - sidebarLeft;
-      if (newWidth >= MIN_WIDTH && newWidth <= MAX_WIDTH) {
-        setSidebarWidth(newWidth);
-      }
-    };
-
-    const handleMouseUp = () => {
-      setIsResizing(false);
-    };
-
-    if (isResizing) {
-      document.addEventListener("mousemove", handleMouseMove);
-      document.addEventListener("mouseup", handleMouseUp);
-      document.body.style.cursor = "col-resize";
-      document.body.style.userSelect = "none";
-    }
-
-    return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-  }, [isResizing, setSidebarWidth]);
-
-  return (
+  const displayName = user.name || "Pengguna Darul Ulum";
+  const activeTitle = pageTitles[location] ?? "Sistem Akademik";
+  const navContent = (
     <>
-      <div className="relative" ref={sidebarRef}>
-        <Sidebar
-          collapsible="icon"
-          className="border-r-0"
-          disableTransition={isResizing}
-        >
-          <SidebarHeader className="h-16 justify-center">
-            <div className="flex items-center gap-3 px-2 transition-all w-full">
-              <button
-                onClick={toggleSidebar}
-                className="h-8 w-8 flex items-center justify-center hover:bg-accent rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
-                aria-label="Toggle navigation"
-              >
-                <PanelLeft className="h-4 w-4 text-muted-foreground" />
-              </button>
-              {!isCollapsed ? (
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-semibold tracking-tight truncate">
-                    Navigation
-                  </span>
-                </div>
-              ) : null}
-            </div>
-          </SidebarHeader>
-
-          <SidebarContent className="gap-0">
-            <SidebarMenu className="px-2 py-1">
-              {menuItems.map(item => {
-                const isActive = location === item.path;
-                return (
-                  <SidebarMenuItem key={item.path}>
-                    <SidebarMenuButton
-                      isActive={isActive}
-                      onClick={() => setLocation(item.path)}
-                      tooltip={item.label}
-                      className={`h-10 transition-all font-normal`}
-                    >
-                      <item.icon
-                        className={`h-4 w-4 ${isActive ? "text-primary" : ""}`}
-                      />
-                      <span>{item.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarContent>
-
-          <SidebarFooter className="p-3">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-3 rounded-lg px-1 py-1 hover:bg-accent/50 transition-colors w-full text-left group-data-[collapsible=icon]:justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <Avatar className="h-9 w-9 border shrink-0">
-                    <AvatarFallback className="text-xs font-medium">
-                      {user?.name?.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
-                    <p className="text-sm font-medium truncate leading-none">
-                      {user?.name || "-"}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate mt-1.5">
-                      {user?.email || "-"}
-                    </p>
-                  </div>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem
-                  onClick={logout}
-                  className="cursor-pointer text-destructive focus:text-destructive"
-                >
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Sign out</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarFooter>
-        </Sidebar>
-        <div
-          className={`absolute top-0 right-0 w-1 h-full cursor-col-resize hover:bg-primary/20 transition-colors ${isCollapsed ? "hidden" : ""}`}
-          onMouseDown={() => {
-            if (isCollapsed) return;
-            setIsResizing(true);
-          }}
-          style={{ zIndex: 50 }}
-        />
+      <div className="border-b border-[#5D766C] px-6 py-7">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center border border-[#B8C5AE] text-[#E8D6A6]"><BookOpenCheck size={20} /></div>
+          <div><p className="font-display text-xl leading-none text-[#FBF6E9]">Darul Ulum</p><p className="eyebrow mt-1.5 text-[8px] text-[#B8C5AE]">Sistem Akademik</p></div>
+        </div>
       </div>
-
-      <SidebarInset>
-        {isMobile && (
-          <div className="flex border-b h-14 items-center justify-between bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:backdrop-blur sticky top-0 z-40">
-            <div className="flex items-center gap-2">
-              <SidebarTrigger className="h-9 w-9 rounded-lg bg-background" />
-              <div className="flex items-center gap-3">
-                <div className="flex flex-col gap-1">
-                  <span className="tracking-tight text-foreground">
-                    {activeMenuItem?.label ?? "Menu"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-        <main className="flex-1 p-4">{children}</main>
-      </SidebarInset>
+      <nav className="flex-1 px-3 py-6">
+        <p className="eyebrow px-3 text-[8px] text-[#9EB4A8]">Ruang kerja</p>
+        <div className="mt-3 space-y-1">
+          {visibleNav.map(item => {
+            const active = location === item.path;
+            const Icon = item.icon;
+            return <button key={item.path} onClick={() => { setLocation(item.path); setMobileOpen(false); }} className={`group flex w-full items-center justify-between px-3 py-2.5 text-left transition-colors ${active ? "bg-[#E8D6A6] text-[#17372F]" : "text-[#E7EDE6] hover:bg-[#274B41]"}`}>
+              <span className="flex items-center gap-3"><Icon size={17} strokeWidth={active ? 2 : 1.7} /><span className="text-sm">{item.label}</span></span><ChevronRight size={14} className={active ? "opacity-100" : "opacity-0 group-hover:opacity-100"} />
+            </button>;
+          })}
+        </div>
+      </nav>
+      <div className="m-3 border border-[#5D766C] p-3">
+        <div className="flex items-center gap-3"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E8D6A6] text-xs font-bold text-[#17372F]">{displayName.charAt(0).toUpperCase()}</div><div className="min-w-0"><p className="truncate text-xs font-semibold text-white">{displayName}</p><p className="eyebrow mt-1 text-[8px] text-[#B8C5AE]">{user.role === "admin" ? "Administrator" : "Guru"}</p></div></div>
+        <button onClick={logout} className="mt-3 flex w-full items-center gap-2 border-t border-[#5D766C] pt-3 text-[10px] font-medium uppercase tracking-[.13em] text-[#B8C5AE] hover:text-white"><LogOut size={13} /> Keluar</button>
+      </div>
     </>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#F5F1E8] text-[#18241F] grain">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[255px] flex-col bg-[#17372F] md:flex">{navContent}</aside>
+      <div className={`fixed inset-0 z-50 bg-[#17372F] transition-transform duration-300 md:hidden ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}><div className="absolute right-4 top-5"><button aria-label="Tutup navigasi" onClick={() => setMobileOpen(false)} className="p-2 text-[#E8D6A6]"><X size={22}/></button></div>{navContent}</div>
+      <div className="md:pl-[255px]">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#D5CCBD] bg-[#F5F1E8]/95 px-4 backdrop-blur md:px-9">
+          <div className="flex items-center gap-3"><button onClick={() => setMobileOpen(true)} className="p-2 text-[#17372F] md:hidden"><Menu size={20}/></button><div><p className="eyebrow text-[8px] text-[#8A8072]">SDIT Tahfidzhul Qur'an</p><h2 className="font-display text-xl leading-none text-[#17372F]">{activeTitle}</h2></div></div>
+          <div className="hidden items-center gap-2 text-[#597066] sm:flex"><ShieldCheck size={16}/><span className="eyebrow text-[8px]">{user.role === "admin" ? "Akses Admin" : "Ruang Guru"}</span></div>
+        </header>
+        <main className="min-h-[calc(100vh-64px)] px-4 py-7 md:px-9 md:py-10">{children}</main>
+      </div>
+    </div>
   );
 }

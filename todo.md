@@ -1,0 +1,23 @@
+# Project TODO
+
+- [x] Mendefinisikan skema relasional untuk Data Siswa, Kelas, Guru, RPP, Nilai Akademis, Leger, dan Nilai Tahfidz.
+- [x] Membuat dan menerapkan migrasi basis data dari skema relasional sekolah.
+- [x] Menerapkan autentikasi berbasis peran Admin dan Guru serta pembatasan kelas ajar pada backend.
+- [x] Membuat prosedur backend CRUD yang tervalidasi untuk Data Siswa, Kelas, Guru, dan RPP.
+- [x] Membuat prosedur backend untuk komponen Nilai Akademis, rekap Leger, dan evaluasi Nilai Tahfidz.
+- [x] Membangun tata letak dashboard dengan sidebar persisten dan navigasi responsif.
+- [x] Menerapkan desain editorial Islami dengan palet krem, tipografi Didone, detail garis geometris, dan hierarki konten yang kuat.
+- [x] Membuat dashboard ringkasan berisi metrik Siswa, Kelas, Guru, dan aktivitas terbaru.
+- [x] Membuat halaman Data Siswa dengan formulir CRUD lengkap dan status pendaftaran.
+- [x] Membuat halaman Kelas dan Guru dengan formulir CRUD serta keterkaitan wali kelas dan mata pelajaran.
+- [x] Membuat halaman RPP dengan relasi guru, mata pelajaran, kelas, dan semester.
+- [x] Membuat halaman Nilai Akademis dengan dukungan beberapa komponen penilaian per mata pelajaran.
+- [x] Membuat halaman Leger dengan rekap per kelas/semester dan ekspor tabel ringkasan.
+- [x] Membuat halaman Nilai Tahfidz dengan field Surah, rentang Ayat, Juz, dan skor Kelancaran secara terpisah.
+- [x] Menambahkan konfigurasi awal tahun ajaran dan mata pelajaran agar formulir operasional dapat langsung digunakan.
+- [x] Menulis dan menjalankan uji Vitest untuk validasi fitur dan kontrol akses.
+- [x] Memverifikasi tampilan desktop/mobile.
+- [x] Mengganti font tampilan menjadi keluarga Didone yang sesuai dan mengaudit konsistensi tipografi editorial.
+- [x] Melengkapi halaman Guru dengan penghapusan penugasan mata pelajaran dan kelas dari antarmuka.
+- [x] Menambahkan pengujian router untuk alur CRUD utama, ekspor Leger, dan validasi penilaian.
+- [ ] Menyimpan checkpoint final setelah seluruh penyempurnaan diverifikasi.

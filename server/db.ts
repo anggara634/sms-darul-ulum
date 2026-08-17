@@ -1,11 +1,35 @@
-import { eq } from "drizzle-orm";
+import {
+  and,
+  asc,
+  avg,
+  count,
+  desc,
+  eq,
+  inArray,
+} from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import {
+  academicGrades,
+  academicYears,
+  activityLogs,
+  classes,
+  gradeLedgers,
+  InsertUser,
+  lessonPlans,
+  students,
+  subjects,
+  tahfidzEvaluations,
+  teacherClassAssignments,
+  teacherSubjectAssignments,
+  teachers,
+  User,
+  users,
+} from "../drizzle/schema";
+import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
+/** Membuat koneksi Drizzle secara lazy agar tooling lokal tetap dapat berjalan. */
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -18,75 +42,509 @@ export async function getDb() {
   return _db;
 }
 
+async function requireDb() {
+  const db = await getDb();
+  if (!db) throw new Error("Database tidak tersedia.");
+  return db;
+}
+
 export async function upsertUser(user: InsertUser): Promise<void> {
-  if (!user.openId) {
-    throw new Error("User openId is required for upsert");
-  }
+  if (!user.openId) throw new Error("User openId is required for upsert");
 
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot upsert user: database not available");
-    return;
-  }
+  if (!db) return;
 
-  try {
-    const values: InsertUser = {
-      openId: user.openId,
-    };
-    const updateSet: Record<string, unknown> = {};
+  const values: InsertUser = { openId: user.openId };
+  const updateSet: Record<string, unknown> = {};
+  const textFields = ["name", "email", "loginMethod"] as const;
 
-    const textFields = ["name", "email", "loginMethod"] as const;
-    type TextField = (typeof textFields)[number];
-
-    const assignNullable = (field: TextField) => {
-      const value = user[field];
-      if (value === undefined) return;
-      const normalized = value ?? null;
-      values[field] = normalized;
-      updateSet[field] = normalized;
-    };
-
-    textFields.forEach(assignNullable);
-
-    if (user.lastSignedIn !== undefined) {
-      values.lastSignedIn = user.lastSignedIn;
-      updateSet.lastSignedIn = user.lastSignedIn;
+  textFields.forEach(field => {
+    if (user[field] !== undefined) {
+      values[field] = user[field] ?? null;
+      updateSet[field] = user[field] ?? null;
     }
-    if (user.role !== undefined) {
-      values.role = user.role;
-      updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
-    }
+  });
 
-    if (!values.lastSignedIn) {
-      values.lastSignedIn = new Date();
-    }
+  values.role = user.role ?? (user.openId === ENV.ownerOpenId ? "admin" : "teacher");
+  updateSet.role = values.role;
+  values.lastSignedIn = user.lastSignedIn ?? new Date();
+  updateSet.lastSignedIn = values.lastSignedIn;
 
-    if (Object.keys(updateSet).length === 0) {
-      updateSet.lastSignedIn = new Date();
-    }
-
-    await db.insert(users).values(values).onDuplicateKeyUpdate({
-      set: updateSet,
-    });
-  } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
-    throw error;
-  }
+  await db.insert(users).values(values).onDuplicateKeyUpdate({ set: updateSet });
 }
 
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
-    return undefined;
-  }
-
+  if (!db) return undefined;
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-
-  return result.length > 0 ? result[0] : undefined;
+  return result[0];
 }
 
-// TODO: add feature queries here as your schema grows.
+export async function getTeacherByUserId(userId: number) {
+  const db = await requireDb();
+  const result = await db.select().from(teachers).where(eq(teachers.userId, userId)).limit(1);
+  return result[0];
+}
+
+/** Memperoleh kelas yang dapat diakses oleh guru berdasarkan penugasan eksplisitnya. */
+export async function getAssignedClassIds(user: User) {
+  if (user.role === "admin") return null;
+  const teacher = await getTeacherByUserId(user.id);
+  if (!teacher) return [];
+  const db = await requireDb();
+  const assignments = await db
+    .select({ classId: teacherClassAssignments.classId })
+    .from(teacherClassAssignments)
+    .where(eq(teacherClassAssignments.teacherId, teacher.id));
+  return Array.from(new Set(assignments.map(assignment => assignment.classId)));
+}
+
+/** Menolak akses guru di luar kelas ajarnya, dengan opsi memeriksa mapel dan tahun ajaran. */
+export async function assertTeacherAssignment(
+  user: User,
+  classId: number,
+  subjectId?: number,
+  academicYearId?: number,
+) {
+  if (user.role === "admin") return null;
+  const teacher = await getTeacherByUserId(user.id);
+  if (!teacher) throw new Error("Profil guru tidak ditemukan untuk akun ini.");
+
+  const db = await requireDb();
+  const conditions = [
+    eq(teacherClassAssignments.teacherId, teacher.id),
+    eq(teacherClassAssignments.classId, classId),
+  ];
+  if (subjectId !== undefined) conditions.push(eq(teacherClassAssignments.subjectId, subjectId));
+  if (academicYearId !== undefined) conditions.push(eq(teacherClassAssignments.academicYearId, academicYearId));
+
+  const assignment = await db
+    .select({ id: teacherClassAssignments.id })
+    .from(teacherClassAssignments)
+    .where(and(...conditions))
+    .limit(1);
+
+  if (!assignment[0]) throw new Error("Anda tidak memiliki penugasan pada kelas ini.");
+  return teacher;
+}
+
+export async function createActivity(
+  userId: number,
+  module: string,
+  action: string,
+  description: string,
+  entityId?: number,
+) {
+  const db = await requireDb();
+  await db.insert(activityLogs).values({ actorUserId: userId, module, action, description, entityId });
+}
+
+export async function getDashboardOverview(user: User) {
+  const db = await requireDb();
+  const assignedClassIds = await getAssignedClassIds(user);
+
+  const studentCountQuery = assignedClassIds === null
+    ? db.select({ total: count() }).from(students)
+    : assignedClassIds.length
+      ? db.select({ total: count() }).from(students).where(inArray(students.classId, assignedClassIds))
+      : Promise.resolve([{ total: 0 }]);
+
+  const classCountQuery = assignedClassIds === null
+    ? db.select({ total: count() }).from(classes)
+    : Promise.resolve([{ total: assignedClassIds.length }]);
+
+  const teacherCountQuery = user.role === "admin"
+    ? db.select({ total: count() }).from(teachers)
+    : getTeacherByUserId(user.id).then(teacher => [{ total: teacher ? 1 : 0 }]);
+
+  const [studentCount, classCount, teacherCount, recentActivities] = await Promise.all([
+    studentCountQuery,
+    classCountQuery,
+    teacherCountQuery,
+    user.role === "admin"
+      ? db.select().from(activityLogs).orderBy(desc(activityLogs.createdAt)).limit(7)
+      : Promise.resolve([]),
+  ]);
+
+  return {
+    totalStudents: Number(studentCount[0]?.total ?? 0),
+    totalClasses: Number(classCount[0]?.total ?? 0),
+    totalTeachers: Number(teacherCount[0]?.total ?? 0),
+    activities: recentActivities,
+  };
+}
+
+export async function listStudentsForUser(user: User) {
+  const db = await requireDb();
+  const rows = db
+    .select({
+      id: students.id,
+      nis: students.nis,
+      fullName: students.fullName,
+      gender: students.gender,
+      placeOfBirth: students.placeOfBirth,
+      dateOfBirth: students.dateOfBirth,
+      classId: students.classId,
+      className: classes.name,
+      guardianName: students.guardianName,
+      guardianRelation: students.guardianRelation,
+      guardianPhone: students.guardianPhone,
+      guardianAddress: students.guardianAddress,
+      enrollmentStatus: students.enrollmentStatus,
+      enrollmentDate: students.enrollmentDate,
+      createdAt: students.createdAt,
+    })
+    .from(students)
+    .leftJoin(classes, eq(students.classId, classes.id));
+  const assignedClassIds = await getAssignedClassIds(user);
+  if (assignedClassIds === null) return rows.orderBy(asc(students.fullName));
+  if (!assignedClassIds.length) return [];
+  return rows.where(inArray(students.classId, assignedClassIds)).orderBy(asc(students.fullName));
+}
+
+export async function getStudentById(id: number) {
+  const db = await requireDb();
+  const result = await db.select().from(students).where(eq(students.id, id)).limit(1);
+  return result[0];
+}
+
+export async function createStudent(values: typeof students.$inferInsert) {
+  const db = await requireDb();
+  const result = await db.insert(students).values(values);
+  return Number(result[0].insertId);
+}
+
+export async function updateStudent(id: number, values: Partial<typeof students.$inferInsert>) {
+  const db = await requireDb();
+  await db.update(students).set(values).where(eq(students.id, id));
+}
+
+export async function deleteStudent(id: number) {
+  const db = await requireDb();
+  await db.delete(students).where(eq(students.id, id));
+}
+
+export async function listClassesForUser(user: User) {
+  const db = await requireDb();
+  const rows = db
+    .select({
+      id: classes.id,
+      name: classes.name,
+      gradeLevel: classes.gradeLevel,
+      academicYearId: classes.academicYearId,
+      academicYearName: academicYears.name,
+      homeroomTeacherId: classes.homeroomTeacherId,
+      homeroomTeacherName: teachers.fullName,
+      capacity: classes.capacity,
+      createdAt: classes.createdAt,
+    })
+    .from(classes)
+    .innerJoin(academicYears, eq(classes.academicYearId, academicYears.id))
+    .leftJoin(teachers, eq(classes.homeroomTeacherId, teachers.id));
+  const assignedClassIds = await getAssignedClassIds(user);
+  if (assignedClassIds === null) return rows.orderBy(asc(classes.gradeLevel), asc(classes.name));
+  if (!assignedClassIds.length) return [];
+  return rows.where(inArray(classes.id, assignedClassIds)).orderBy(asc(classes.gradeLevel), asc(classes.name));
+}
+
+export async function createClass(values: typeof classes.$inferInsert) {
+  const db = await requireDb();
+  const result = await db.insert(classes).values(values);
+  return Number(result[0].insertId);
+}
+
+export async function updateClass(id: number, values: Partial<typeof classes.$inferInsert>) {
+  const db = await requireDb();
+  await db.update(classes).set(values).where(eq(classes.id, id));
+}
+
+export async function deleteClass(id: number) {
+  const db = await requireDb();
+  await db.delete(classes).where(eq(classes.id, id));
+}
+
+export async function listTeachersForUser(user: User) {
+  const db = await requireDb();
+  if (user.role === "admin") return db.select().from(teachers).orderBy(asc(teachers.fullName));
+  const teacher = await getTeacherByUserId(user.id);
+  return teacher ? [teacher] : [];
+}
+
+export async function createTeacher(values: typeof teachers.$inferInsert) {
+  const db = await requireDb();
+  const result = await db.insert(teachers).values(values);
+  return Number(result[0].insertId);
+}
+
+export async function updateTeacher(id: number, values: Partial<typeof teachers.$inferInsert>) {
+  const db = await requireDb();
+  await db.update(teachers).set(values).where(eq(teachers.id, id));
+}
+
+export async function deleteTeacher(id: number) {
+  const db = await requireDb();
+  await db.delete(teachers).where(eq(teachers.id, id));
+}
+
+export async function listTeacherSubjectAssignments() {
+  const db = await requireDb();
+  return db
+    .select({
+      id: teacherSubjectAssignments.id,
+      teacherId: teacherSubjectAssignments.teacherId,
+      teacherName: teachers.fullName,
+      subjectId: teacherSubjectAssignments.subjectId,
+      subjectName: subjects.name,
+    })
+    .from(teacherSubjectAssignments)
+    .innerJoin(teachers, eq(teacherSubjectAssignments.teacherId, teachers.id))
+    .innerJoin(subjects, eq(teacherSubjectAssignments.subjectId, subjects.id))
+    .orderBy(asc(teachers.fullName), asc(subjects.name));
+}
+
+export async function createTeacherSubjectAssignment(values: typeof teacherSubjectAssignments.$inferInsert) {
+  const db = await requireDb();
+  const result = await db.insert(teacherSubjectAssignments).values(values);
+  return Number(result[0].insertId);
+}
+
+export async function deleteTeacherSubjectAssignment(id: number) {
+  const db = await requireDb();
+  await db.delete(teacherSubjectAssignments).where(eq(teacherSubjectAssignments.id, id));
+}
+
+export async function listTeacherClassAssignments() {
+  const db = await requireDb();
+  return db
+    .select({
+      id: teacherClassAssignments.id,
+      teacherId: teacherClassAssignments.teacherId,
+      teacherName: teachers.fullName,
+      classId: teacherClassAssignments.classId,
+      className: classes.name,
+      subjectId: teacherClassAssignments.subjectId,
+      subjectName: subjects.name,
+      academicYearId: teacherClassAssignments.academicYearId,
+      academicYearName: academicYears.name,
+    })
+    .from(teacherClassAssignments)
+    .innerJoin(teachers, eq(teacherClassAssignments.teacherId, teachers.id))
+    .innerJoin(classes, eq(teacherClassAssignments.classId, classes.id))
+    .innerJoin(subjects, eq(teacherClassAssignments.subjectId, subjects.id))
+    .innerJoin(academicYears, eq(teacherClassAssignments.academicYearId, academicYears.id))
+    .orderBy(asc(teachers.fullName), asc(classes.name));
+}
+
+export async function createTeacherClassAssignment(values: typeof teacherClassAssignments.$inferInsert) {
+  const db = await requireDb();
+  const result = await db.insert(teacherClassAssignments).values(values);
+  return Number(result[0].insertId);
+}
+
+export async function deleteTeacherClassAssignment(id: number) {
+  const db = await requireDb();
+  await db.delete(teacherClassAssignments).where(eq(teacherClassAssignments.id, id));
+}
+
+export async function listSubjects() {
+  const db = await requireDb();
+  return db.select().from(subjects).where(eq(subjects.isActive, true)).orderBy(asc(subjects.name));
+}
+
+export async function listAcademicYears() {
+  const db = await requireDb();
+  return db.select().from(academicYears).orderBy(desc(academicYears.isActive), desc(academicYears.startDate));
+}
+
+export async function listLessonPlansForUser(user: User) {
+  const db = await requireDb();
+  const rows = db
+    .select({
+      id: lessonPlans.id,
+      title: lessonPlans.title,
+      teacherId: lessonPlans.teacherId,
+      teacherName: teachers.fullName,
+      subjectId: lessonPlans.subjectId,
+      subjectName: subjects.name,
+      classId: lessonPlans.classId,
+      className: classes.name,
+      academicYearId: lessonPlans.academicYearId,
+      academicYearName: academicYears.name,
+      semester: lessonPlans.semester,
+      learningObjectives: lessonPlans.learningObjectives,
+      content: lessonPlans.content,
+      documentUrl: lessonPlans.documentUrl,
+      status: lessonPlans.status,
+      createdAt: lessonPlans.createdAt,
+      updatedAt: lessonPlans.updatedAt,
+    })
+    .from(lessonPlans)
+    .innerJoin(teachers, eq(lessonPlans.teacherId, teachers.id))
+    .innerJoin(subjects, eq(lessonPlans.subjectId, subjects.id))
+    .innerJoin(classes, eq(lessonPlans.classId, classes.id))
+    .innerJoin(academicYears, eq(lessonPlans.academicYearId, academicYears.id));
+  if (user.role === "admin") return rows.orderBy(desc(lessonPlans.updatedAt));
+  const teacher = await getTeacherByUserId(user.id);
+  if (!teacher) return [];
+  return rows.where(eq(lessonPlans.teacherId, teacher.id)).orderBy(desc(lessonPlans.updatedAt));
+}
+
+export async function getLessonPlan(id: number) {
+  const db = await requireDb();
+  const result = await db.select().from(lessonPlans).where(eq(lessonPlans.id, id)).limit(1);
+  return result[0];
+}
+
+export async function createLessonPlan(values: typeof lessonPlans.$inferInsert) {
+  const db = await requireDb();
+  const result = await db.insert(lessonPlans).values(values);
+  return Number(result[0].insertId);
+}
+
+export async function updateLessonPlan(id: number, values: Partial<typeof lessonPlans.$inferInsert>) {
+  const db = await requireDb();
+  await db.update(lessonPlans).set(values).where(eq(lessonPlans.id, id));
+}
+
+export async function deleteLessonPlan(id: number) {
+  const db = await requireDb();
+  await db.delete(lessonPlans).where(eq(lessonPlans.id, id));
+}
+
+export async function listAcademicGradesForUser(user: User, classId?: number) {
+  const db = await requireDb();
+  const rows = db
+    .select({
+      id: academicGrades.id,
+      studentId: academicGrades.studentId,
+      studentName: students.fullName,
+      nis: students.nis,
+      classId: academicGrades.classId,
+      className: classes.name,
+      teacherId: academicGrades.teacherId,
+      teacherName: teachers.fullName,
+      subjectId: academicGrades.subjectId,
+      subjectName: subjects.name,
+      academicYearId: academicGrades.academicYearId,
+      semester: academicGrades.semester,
+      assessmentType: academicGrades.assessmentType,
+      componentName: academicGrades.componentName,
+      score: academicGrades.score,
+      assessmentDate: academicGrades.assessmentDate,
+      notes: academicGrades.notes,
+    })
+    .from(academicGrades)
+    .innerJoin(students, eq(academicGrades.studentId, students.id))
+    .innerJoin(classes, eq(academicGrades.classId, classes.id))
+    .innerJoin(teachers, eq(academicGrades.teacherId, teachers.id))
+    .innerJoin(subjects, eq(academicGrades.subjectId, subjects.id));
+
+  if (user.role === "admin") {
+    return classId ? rows.where(eq(academicGrades.classId, classId)).orderBy(desc(academicGrades.assessmentDate)) : rows.orderBy(desc(academicGrades.assessmentDate));
+  }
+  const teacher = await getTeacherByUserId(user.id);
+  if (!teacher) return [];
+  return rows.where(eq(academicGrades.teacherId, teacher.id)).orderBy(desc(academicGrades.assessmentDate));
+}
+
+export async function createAcademicGrade(values: typeof academicGrades.$inferInsert) {
+  const db = await requireDb();
+  const result = await db.insert(academicGrades).values(values);
+  return Number(result[0].insertId);
+}
+
+export async function updateAcademicGrade(id: number, values: Partial<typeof academicGrades.$inferInsert>) {
+  const db = await requireDb();
+  await db.update(academicGrades).set(values).where(eq(academicGrades.id, id));
+}
+
+export async function getAcademicGrade(id: number) {
+  const db = await requireDb();
+  const result = await db.select().from(academicGrades).where(eq(academicGrades.id, id)).limit(1);
+  return result[0];
+}
+
+export async function deleteAcademicGrade(id: number) {
+  const db = await requireDb();
+  await db.delete(academicGrades).where(eq(academicGrades.id, id));
+}
+
+export async function listTahfidzForUser(user: User) {
+  const db = await requireDb();
+  const rows = db
+    .select({
+      id: tahfidzEvaluations.id,
+      studentId: tahfidzEvaluations.studentId,
+      studentName: students.fullName,
+      nis: students.nis,
+      classId: tahfidzEvaluations.classId,
+      className: classes.name,
+      teacherId: tahfidzEvaluations.teacherId,
+      teacherName: teachers.fullName,
+      academicYearId: tahfidzEvaluations.academicYearId,
+      semester: tahfidzEvaluations.semester,
+      surah: tahfidzEvaluations.surah,
+      ayatRange: tahfidzEvaluations.ayatRange,
+      juz: tahfidzEvaluations.juz,
+      kelancaran: tahfidzEvaluations.kelancaran,
+      notes: tahfidzEvaluations.notes,
+      evaluatedAt: tahfidzEvaluations.evaluatedAt,
+    })
+    .from(tahfidzEvaluations)
+    .innerJoin(students, eq(tahfidzEvaluations.studentId, students.id))
+    .innerJoin(classes, eq(tahfidzEvaluations.classId, classes.id))
+    .innerJoin(teachers, eq(tahfidzEvaluations.teacherId, teachers.id));
+
+  if (user.role === "admin") return rows.orderBy(desc(tahfidzEvaluations.evaluatedAt));
+  const teacher = await getTeacherByUserId(user.id);
+  if (!teacher) return [];
+  return rows.where(eq(tahfidzEvaluations.teacherId, teacher.id)).orderBy(desc(tahfidzEvaluations.evaluatedAt));
+}
+
+export async function getTahfidzEvaluation(id: number) {
+  const db = await requireDb();
+  const result = await db.select().from(tahfidzEvaluations).where(eq(tahfidzEvaluations.id, id)).limit(1);
+  return result[0];
+}
+
+export async function createTahfidzEvaluation(values: typeof tahfidzEvaluations.$inferInsert) {
+  const db = await requireDb();
+  const result = await db.insert(tahfidzEvaluations).values(values);
+  return Number(result[0].insertId);
+}
+
+export async function updateTahfidzEvaluation(id: number, values: Partial<typeof tahfidzEvaluations.$inferInsert>) {
+  const db = await requireDb();
+  await db.update(tahfidzEvaluations).set(values).where(eq(tahfidzEvaluations.id, id));
+}
+
+export async function deleteTahfidzEvaluation(id: number) {
+  const db = await requireDb();
+  await db.delete(tahfidzEvaluations).where(eq(tahfidzEvaluations.id, id));
+}
+
+/** Menghasilkan Leger dari rata-rata semua komponen nilai tanpa menyimpan data baru. */
+export async function getLedger(classId: number, academicYearId: number, semester: "ganjil" | "genap") {
+  const db = await requireDb();
+  return db
+    .select({
+      studentId: students.id,
+      nis: students.nis,
+      studentName: students.fullName,
+      subjectId: subjects.id,
+      subjectName: subjects.name,
+      averageScore: avg(academicGrades.score),
+    })
+    .from(academicGrades)
+    .innerJoin(students, eq(academicGrades.studentId, students.id))
+    .innerJoin(subjects, eq(academicGrades.subjectId, subjects.id))
+    .where(
+      and(
+        eq(academicGrades.classId, classId),
+        eq(academicGrades.academicYearId, academicYearId),
+        eq(academicGrades.semester, semester),
+      ),
+    )
+    .groupBy(students.id, students.nis, students.fullName, subjects.id, subjects.name)
+    .orderBy(asc(students.fullName), asc(subjects.name));
+}

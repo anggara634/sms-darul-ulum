@@ -1,0 +1,61 @@
+import { vi } from "vitest";
+
+const dbMocks = vi.hoisted(() => ({
+  createActivity: vi.fn().mockResolvedValue(undefined),
+  createStudent: vi.fn().mockResolvedValue(101),
+  createClass: vi.fn().mockResolvedValue(102),
+  createTeacher: vi.fn().mockResolvedValue(103),
+  assertTeacherAssignment: vi.fn().mockResolvedValue({ id: 14 }),
+  createLessonPlan: vi.fn().mockResolvedValue(104),
+  getLedger: vi.fn().mockResolvedValue([
+    { studentId: 1, nis: "S-001", studentName: "Ahmad", subjectId: 2, subjectName: "Matematika", averageScore: "91.50" },
+  ]),
+}));
+
+vi.mock("./db", () => dbMocks);
+
+import { describe, expect, it } from "vitest";
+import type { TrpcContext } from "./_core/context";
+import { appRouter } from "./routers";
+
+function context(role: "admin" | "teacher"): TrpcContext {
+  return {
+    user: { id: role === "admin" ? 1 : 2, openId: `${role}-user`, name: role, email: null, loginMethod: "test", role, createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date() },
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: { clearCookie: () => undefined } as TrpcContext["res"],
+  };
+}
+
+describe("school module router contracts", () => {
+  it("menyimpan Data Siswa melalui prosedur Admin dengan tanggal yang dinormalisasi", async () => {
+    const result = await appRouter.createCaller(context("admin")).students.create({
+      nis: "S-001", fullName: "Ahmad Faqih", gender: "male", dateOfBirth: "2018-04-20", guardianName: "Abdullah", enrollmentDate: "2026-07-01", enrollmentStatus: "active",
+    });
+    expect(result).toEqual({ id: 101 });
+    expect(dbMocks.createStudent).toHaveBeenCalledWith(expect.objectContaining({ nis: "S-001", dateOfBirth: expect.any(Date), enrollmentDate: expect.any(Date) }));
+  });
+
+  it("meneruskan data Kelas dan Guru melalui prosedur Admin", async () => {
+    const caller = appRouter.createCaller(context("admin"));
+    await caller.classes.create({ name: "1 Abu Bakar", gradeLevel: 1, academicYearId: 1, capacity: 30 });
+    await caller.teachers.create({ nip: "19860101", fullName: "Ustadzah Hana", isActive: true });
+    expect(dbMocks.createClass).toHaveBeenCalledWith(expect.objectContaining({ name: "1 Abu Bakar" }));
+    expect(dbMocks.createTeacher).toHaveBeenCalledWith(expect.objectContaining({ fullName: "Ustadzah Hana" }));
+  });
+
+  it("menulis RPP guru pada penugasan kelas yang tervalidasi", async () => {
+    const result = await appRouter.createCaller(context("teacher")).lessonPlans.create({
+      title: "Adab Menuntut Ilmu", subjectId: 1, classId: 3, academicYearId: 1, semester: "ganjil", learningObjectives: "Peserta didik memahami adab belajar.", status: "draft",
+    });
+    expect(result).toEqual({ id: 104 });
+    expect(dbMocks.assertTeacherAssignment).toHaveBeenCalledWith(expect.objectContaining({ role: "teacher" }), 3, 1, 1);
+    expect(dbMocks.createLessonPlan).toHaveBeenCalledWith(expect.objectContaining({ teacherId: 14, classId: 3, subjectId: 1 }));
+  });
+
+  it("menghasilkan konten CSV Leger yang siap diunduh", async () => {
+    const result = await appRouter.createCaller(context("admin")).ledger.exportCsv({ classId: 3, academicYearId: 1, semester: "ganjil" });
+    expect(result.fileName).toBe("leger-kelas-3-ganjil.csv");
+    expect(result.csv).toContain('"NIS","Nama Siswa","Mata Pelajaran","Rata-rata Nilai"');
+    expect(result.csv).toContain('"S-001","Ahmad","Matematika","91.50"');
+  });
+});
