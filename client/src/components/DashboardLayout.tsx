@@ -52,6 +52,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <h1 className="font-display text-4xl sm:text-5xl leading-[.98] mt-3 text-[#17372F]">Darul Ulum</h1>
           <p className="mt-5 text-sm leading-6 text-[#667068]">Masuk untuk mengelola pembelajaran, pencapaian akademis, dan perjalanan Tahfidz peserta didik.</p>
           <button onClick={() => startLogin()} className="mt-8 w-full bg-[#17372F] px-5 py-3.5 text-xs font-semibold uppercase tracking-[.14em] text-[#FAF6ED] transition-transform duration-150 active:scale-[.98] hover:bg-[#21483E]">Masuk ke sistem</button>
+          <button onClick={() => setLocation("/admin/login")} className="mt-4 text-xs font-semibold uppercase tracking-[.12em] text-[#657068] hover:text-[#17372F]">Masuk khusus Administrator</button>
         </section>
       </div>
     );

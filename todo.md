@@ -59,3 +59,9 @@
 - [x] Menyimpan checkpoint pembaruan form RPM Deep Learning.
 - [x] Menilai kompatibilitas aplikasi dengan opsi hosting gratis dan hosting bawaan.
 - [x] Menyusun panduan publikasi aplikasi, konfigurasi akses, dan domain untuk guru.
+- [x] Meninjau autentikasi dan aturan peran untuk login khusus Administrator.
+- [x] Menambahkan halaman login Administrator dan verifikasi peran Admin setelah autentikasi.
+- [x] Menjalankan uji regresi akses Administrator, memverifikasi alur redirect sesi Admin, serta menjalankan pemeriksaan tipe dan build produksi.
+- [x] Memverifikasi tampilan responsif melalui rute login Administrator; sesi Admin yang aktif diarahkan kembali ke dashboard sebagaimana dirancang.
+- [ ] Menyimpan checkpoint login khusus Administrator.
+- [ ] Menyimpan checkpoint login khusus Administrator.

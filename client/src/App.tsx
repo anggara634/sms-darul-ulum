@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import DashboardLayout from "@/components/DashboardLayout";
 import ClassesPage from "@/pages/ClassesPage";
+import AdminLoginPage from "@/pages/AdminLoginPage";
 import DashboardPage from "@/pages/Home";
 import GradesPage from "@/pages/GradesPage";
 import LedgerPage from "@/pages/LedgerPage";
@@ -19,6 +20,7 @@ function Shell({ children }: { children: React.ReactNode }) { return <DashboardL
 
 function Router() {
   return <Switch>
+    <Route path="/admin/login" component={AdminLoginPage} />
     <Route path="/">{() => <Shell><DashboardPage /></Shell>}</Route>
     <Route path="/siswa">{() => <Shell><StudentsPage /></Shell>}</Route>
     <Route path="/kelas">{() => <Shell><ClassesPage /></Shell>}</Route>
