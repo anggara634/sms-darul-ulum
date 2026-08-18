@@ -149,3 +149,7 @@
 - [x] Menampilkan tanda tangan digital yang tersimpan pada rapor cetak dan PDF.
 - [x] Menambahkan regresi dan memverifikasi antarmuka pembaruan bobot serta tanda tangan.
 - [x] Menyimpan checkpoint pembaruan bobot serta tanda tangan.
+
+- [x] Meninjau konfigurasi database, skema, dan helper penyimpanan data aplikasi.
+- [x] Memverifikasi koneksi database serta keberadaan tabel utama yang persisten.
+- [x] Mendokumentasikan status penyimpanan data dan cara pengelolaan database bagi Administrator.
