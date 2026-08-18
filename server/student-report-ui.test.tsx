@@ -26,11 +26,13 @@ vi.mock("react", async importOriginal => {
 import StudentReportPage from "../client/src/pages/StudentReportPage";
 
 describe("StudentReportPage", () => {
-  it("menampilkan rapor dengan kontrol ekspor Excel dan Cetak/PDF", () => {
+  it("menampilkan rapor dengan kontrol Generate, ekspor, PDF, dan pengiriman wali", () => {
     const html = renderToStaticMarkup(<StudentReportPage />);
     expect(html).toContain("Laporan Hasil Belajar");
     expect(html).toContain("Ekspor Excel");
-    expect(html).toContain("Cetak / PDF");
+    expect(html).toContain("Cetak / Simpan PDF");
+    expect(html).toContain("Generate Rapor");
+    expect(html).toContain("Kirim ke Wali");
     expect(html).toContain("Rata-rata Akademis");
     expect(html).toContain("Al-Fatihah");
   });

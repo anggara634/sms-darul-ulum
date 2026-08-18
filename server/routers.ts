@@ -20,6 +20,27 @@ const adminDocumentFileSchema = z.object({
   contentType: z.enum(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel", "text/csv", "image/png", "image/jpeg"]),
   base64: z.string().min(1).max(7_000_000),
 });
+const studentPhotoFileSchema = z.object({
+  fileName: z.string().min(1).max(160).regex(/\.(png|jpe?g|webp)$/i, "Foto harus PNG, JPG, JPEG, atau WEBP."),
+  contentType: z.enum(["image/png", "image/jpeg", "image/webp"]),
+  base64: z.string().min(1).max(4_000_000),
+});
+const studentInputSchema = z.object({
+  nis: z.string().min(2).max(40),
+  nisn: z.string().min(8).max(40).nullable().optional(),
+  nik: z.string().min(8).max(32).nullable().optional(),
+  fullName: z.string().min(2).max(180),
+  gender: z.enum(["male", "female"]),
+  placeOfBirth: z.string().max(100).nullable().optional(),
+  dateOfBirth: dateSchema,
+  classId: z.number().int().positive().nullable().optional(),
+  guardianName: z.string().min(2).max(180),
+  guardianRelation: z.string().max(60).nullable().optional(),
+  guardianPhone: z.string().max(30).nullable().optional(),
+  guardianAddress: z.string().nullable().optional(),
+  enrollmentStatus: z.enum(["active", "pending", "graduated", "transferred", "inactive"]).default("active"),
+  enrollmentDate: dateSchema,
+});
 
 async function storeRppDocument(userId: number, file: z.infer<typeof rppFileSchema>) {
   const content = Buffer.from(file.base64, "base64");
@@ -35,6 +56,14 @@ async function storeAdminDocument(userId: number, module: z.infer<typeof documen
   const safeFileName = file.fileName.replace(/[^a-zA-Z0-9._-]/g, "-");
   const stored = await storagePut(`documents/${module}/${userId}/${Date.now()}-${safeFileName}`, content, file.contentType);
   return { url: stored.url, size: content.length };
+}
+
+async function storeStudentPhoto(userId: number, studentId: number, file: z.infer<typeof studentPhotoFileSchema>) {
+  const content = Buffer.from(file.base64, "base64");
+  if (!content.length || content.length > 3 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Ukuran foto siswa maksimal 3 MB." });
+  const safeFileName = file.fileName.replace(/[^a-zA-Z0-9._-]/g, "-");
+  const stored = await storagePut(`students/${studentId}/${userId}-${Date.now()}-${safeFileName}`, content, file.contentType);
+  return stored.url;
 }
 
 function asInternalError(error: unknown) {
@@ -107,21 +136,7 @@ export const appRouter = router({
   students: router({
     list: protectedProcedure.query(({ ctx }) => db.listStudentsForUser(ctx.user)),
     create: adminProcedure
-      .input(z.object({
-        nis: z.string().min(2).max(40),
-        nik: z.string().min(8).max(32).nullable().optional(),
-        fullName: z.string().min(2).max(180),
-        gender: z.enum(["male", "female"]),
-        placeOfBirth: z.string().max(100).nullable().optional(),
-        dateOfBirth: dateSchema,
-        classId: z.number().int().positive().nullable().optional(),
-        guardianName: z.string().min(2).max(180),
-        guardianRelation: z.string().max(60).nullable().optional(),
-        guardianPhone: z.string().max(30).nullable().optional(),
-        guardianAddress: z.string().nullable().optional(),
-        enrollmentStatus: z.enum(["active", "pending", "graduated", "transferred", "inactive"]).default("active"),
-        enrollmentDate: dateSchema,
-      }))
+      .input(studentInputSchema)
       .mutation(async ({ input, ctx }) => {
         try {
           const id = await db.createStudent({ ...input, dateOfBirth: new Date(input.dateOfBirth), enrollmentDate: new Date(input.enrollmentDate) });
@@ -130,14 +145,7 @@ export const appRouter = router({
         } catch (error) { asInternalError(error); }
       }),
     update: adminProcedure
-      .input(z.object({ id: z.number().int().positive(), data: z.object({
-        nis: z.string().min(2).max(40).optional(), nik: z.string().min(8).max(32).nullable().optional(), fullName: z.string().min(2).max(180).optional(),
-        gender: z.enum(["male", "female"]).optional(), placeOfBirth: z.string().max(100).nullable().optional(),
-        dateOfBirth: dateSchema.optional(), classId: z.number().int().positive().nullable().optional(),
-        guardianName: z.string().min(2).max(180).optional(), guardianRelation: z.string().max(60).nullable().optional(),
-        guardianPhone: z.string().max(30).nullable().optional(), guardianAddress: z.string().nullable().optional(),
-        enrollmentStatus: z.enum(["active", "pending", "graduated", "transferred", "inactive"]).optional(), enrollmentDate: dateSchema.optional(),
-      }) }))
+      .input(z.object({ id: z.number().int().positive(), data: studentInputSchema.partial() }))
       .mutation(async ({ input, ctx }) => {
         try {
           const { dateOfBirth, enrollmentDate, ...rest } = input.data;
@@ -151,6 +159,23 @@ export const appRouter = router({
           return { success: true };
         } catch (error) { asInternalError(error); }
       }),
+    import: adminProcedure.input(z.object({ rows: z.array(studentInputSchema).min(1).max(250) })).mutation(async ({ input, ctx }) => {
+      try {
+        const total = await db.importStudents(input.rows.map(row => ({ ...row, dateOfBirth: new Date(row.dateOfBirth), enrollmentDate: new Date(row.enrollmentDate) })));
+        await db.createActivity(ctx.user.id, "Data Siswa", "import", `Mengimpor ${total} data siswa dari Excel.`, undefined);
+        return { total };
+      } catch (error) { asInternalError(error); }
+    }),
+    uploadPhoto: adminProcedure.input(z.object({ id: z.number().int().positive(), file: studentPhotoFileSchema })).mutation(async ({ input, ctx }) => {
+      try {
+        const student = await db.getStudentById(input.id);
+        if (!student) throw new TRPCError({ code: "NOT_FOUND", message: "Data siswa tidak ditemukan." });
+        const photoUrl = await storeStudentPhoto(ctx.user.id, input.id, input.file);
+        await db.updateStudent(input.id, { photoUrl });
+        await db.createActivity(ctx.user.id, "Data Siswa", "upload-photo", `Memperbarui foto ${student.fullName}.`, input.id);
+        return { photoUrl };
+      } catch (error) { asInternalError(error); }
+    }),
     delete: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
       try {
         await db.deleteStudent(input.id);

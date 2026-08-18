@@ -241,6 +241,7 @@ export async function listStudentsForUser(user: User) {
     .select({
       id: students.id,
       nis: students.nis,
+      nisn: students.nisn,
       nik: students.nik,
       fullName: students.fullName,
       gender: students.gender,
@@ -252,6 +253,7 @@ export async function listStudentsForUser(user: User) {
       guardianRelation: students.guardianRelation,
       guardianPhone: students.guardianPhone,
       guardianAddress: students.guardianAddress,
+      photoUrl: students.photoUrl,
       enrollmentStatus: students.enrollmentStatus,
       enrollmentDate: students.enrollmentDate,
       createdAt: students.createdAt,
@@ -274,6 +276,14 @@ export async function createStudent(values: typeof students.$inferInsert) {
   const db = await requireDb();
   const result = await db.insert(students).values(values);
   return Number(result[0].insertId);
+}
+
+export async function importStudents(values: (typeof students.$inferInsert)[]) {
+  const db = await requireDb();
+  await db.transaction(async tx => {
+    await tx.insert(students).values(values);
+  });
+  return values.length;
 }
 
 export async function updateStudent(id: number, values: Partial<typeof students.$inferInsert>) {
@@ -743,11 +753,11 @@ export async function getLedger(classId: number, academicYearId: number, semeste
 export async function getCombinedLedger(classId: number, academicYearId: number, semester: "ganjil" | "genap") {
   const db = await requireDb();
   const [studentRows, academicRows, tahfidzRows] = await Promise.all([
-    db.select({ id: students.id, nis: students.nis, fullName: students.fullName })
+    db.select({ id: students.id, nis: students.nis, fullName: students.fullName, guardianPhone: students.guardianPhone })
       .from(students)
       .where(eq(students.classId, classId))
       .orderBy(asc(students.fullName)),
-    db.select({ studentId: academicGrades.studentId, subjectId: subjects.id, subjectName: subjects.name, score: academicGrades.score })
+    db.select({ studentId: academicGrades.studentId, subjectId: subjects.id, subjectName: subjects.name, assessmentType: academicGrades.assessmentType, score: academicGrades.score })
       .from(academicGrades)
       .innerJoin(subjects, eq(academicGrades.subjectId, subjects.id))
       .where(and(eq(academicGrades.classId, classId), eq(academicGrades.academicYearId, academicYearId), eq(academicGrades.semester, semester))),

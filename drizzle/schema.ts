@@ -152,6 +152,7 @@ export const students = mysqlTable(
   {
     id: int("id").autoincrement().primaryKey(),
     nis: varchar("nis", { length: 40 }).notNull().unique(),
+    nisn: varchar("nisn", { length: 40 }).unique(),
     nik: varchar("nik", { length: 32 }).unique(),
     fullName: varchar("fullName", { length: 180 }).notNull(),
     gender: mysqlEnum("gender", ["male", "female"]).notNull(),
@@ -162,12 +163,13 @@ export const students = mysqlTable(
     guardianRelation: varchar("guardianRelation", { length: 60 }),
     guardianPhone: varchar("guardianPhone", { length: 30 }),
     guardianAddress: text("guardianAddress"),
+    photoUrl: varchar("photoUrl", { length: 500 }),
     enrollmentStatus: mysqlEnum("enrollmentStatus", ["active", "pending", "graduated", "transferred", "inactive"]).default("active").notNull(),
     enrollmentDate: date("enrollmentDate").notNull(),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },
-  table => [index("students_class_idx").on(table.classId), index("students_status_idx").on(table.enrollmentStatus), index("students_nik_idx").on(table.nik)],
+  table => [index("students_class_idx").on(table.classId), index("students_status_idx").on(table.enrollmentStatus), index("students_nisn_idx").on(table.nisn), index("students_nik_idx").on(table.nik)],
 );
 
 /** Dokumen Rencana Pelaksanaan Pembelajaran yang ditulis guru untuk kelas dan semester tertentu. */

@@ -4,10 +4,12 @@ const dbMocks = vi.hoisted(() => ({
   createActivity: vi.fn().mockResolvedValue(undefined),
   createDocumentAttachment: vi.fn().mockResolvedValue(301),
   createStudent: vi.fn().mockResolvedValue(101),
+  importStudents: vi.fn().mockResolvedValue(2),
+  updateStudent: vi.fn().mockResolvedValue(undefined),
   createClass: vi.fn().mockResolvedValue(102),
   updateClass: vi.fn().mockResolvedValue(undefined),
   createTeacher: vi.fn().mockResolvedValue(103),
-  getStudentById: vi.fn().mockResolvedValue({ id: 1, classId: 1 }),
+  getStudentById: vi.fn().mockResolvedValue({ id: 1, classId: 1, fullName: "Ahmad Faqih" }),
   createAcademicGrade: vi.fn().mockResolvedValue(106),
   getAcademicGrade: vi.fn().mockResolvedValue({ id: 201, studentId: 81, classId: 3, subjectId: 1, academicYearId: 1 }),
   updateAcademicGrade: vi.fn().mockResolvedValue(undefined),
@@ -79,6 +81,22 @@ describe("school module router contracts", () => {
     });
     expect(result).toEqual({ id: 101 });
     expect(dbMocks.createStudent).toHaveBeenCalledWith(expect.objectContaining({ nis: "S-001", dateOfBirth: expect.any(Date), enrollmentDate: expect.any(Date) }));
+  });
+
+  it("mengimpor beberapa Data Siswa dengan tanggal yang dinormalisasi", async () => {
+    const result = await appRouter.createCaller(context("admin")).students.import({ rows: [
+      { nis: "S-101", nisn: "0123456789", fullName: "Ahmad Faqih", gender: "male", dateOfBirth: "2018-04-20", guardianName: "Abdullah", enrollmentDate: "2026-07-01", enrollmentStatus: "active" },
+      { nis: "S-102", fullName: "Maryam Zahra", gender: "female", dateOfBirth: "2018-05-20", guardianName: "Khadijah", enrollmentDate: "2026-07-01", enrollmentStatus: "active" },
+    ] });
+    expect(result).toEqual({ total: 2 });
+    expect(dbMocks.importStudents).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ nis: "S-101", dateOfBirth: expect.any(Date), enrollmentDate: expect.any(Date) })]));
+  });
+
+  it("menyimpan foto siswa yang valid pada storage dan profil siswa", async () => {
+    const result = await appRouter.createCaller(context("admin")).students.uploadPhoto({ id: 1, file: { fileName: "ahmad.jpg", contentType: "image/jpeg", base64: "aW1hZ2U=" } });
+    expect(result).toEqual({ photoUrl: "https://storage.test/documents/surat.pdf" });
+    expect(storageMocks.storagePut).toHaveBeenCalledWith(expect.stringContaining("students/1/1-"), expect.any(Buffer), "image/jpeg");
+    expect(dbMocks.updateStudent).toHaveBeenCalledWith(1, { photoUrl: "https://storage.test/documents/surat.pdf" });
   });
 
   it("meneruskan data Kelas dan Guru melalui prosedur Admin", async () => {

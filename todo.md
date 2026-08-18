@@ -118,3 +118,18 @@
 - [x] Mengonfigurasi akun ramadhanii2468@gmail.com untuk otomatis menjadi Administrator saat pertama kali masuk ke sistem.
 - [x] Menambahkan regresi dan memverifikasi tampilan pembaruan pencarian, tahun ajaran, serta profil.
 - [x] Menyimpan checkpoint pembaruan pencarian, tahun ajaran, serta profil.
+
+- [x] Mengaudit kesesuaian Data Siswa, Nilai Akademis, dan Rapor terhadap daftar kebutuhan operasional terbaru.
+- [x] Menambahkan NISN, foto siswa, dan impor Excel pada Data Siswa tanpa mengganggu data yang ada.
+- [x] Memastikan ekspor Excel, status aktif, alamat, nomor HP, serta CRUD Data Siswa tersedia dan konsisten.
+- [x] Memastikan antarmuka Data Siswa NISN, foto, template/impor Excel, serta ekspor alamat dan nomor HP tervalidasi setelah perubahan.
+- [x] Menambahkan regresi kontrak server untuk impor dan unggah foto Data Siswa.
+- [x] Menyediakan mata pelajaran umum dan diniyah yang diminta melalui data referensi akademis.
+- [x] Menambahkan Bahasa Indonesia ke katalog mapel aktif dan seed permanen setelah verifikasi referensi menemukan entri ini belum tersedia.
+- [x] Memastikan perhitungan Tugas, UTS, dan UAS menghasilkan nilai akhir dan predikat otomatis.
+- [x] Menyimpan katalog mapel umum dan diniyah sebagai seed permanen untuk setup baru serta memverifikasi dropdown referensi.
+- [x] Memastikan formula nilai akhir Tugas–UTS–UAS dipakai konsisten pada Leger dan Generate Rapor melalui regresi keluaran.
+- [x] Menyempurnakan generate Rapor berbasis Data Siswa, Nilai Akademis, dan Tahfidz serta keluaran PDF/cetak.
+- [x] Menyediakan pengiriman rapor melalui chat WhatsApp wali dengan pesan siap pakai dan pengingat lampiran PDF.
+- [x] Menambahkan regresi dan memverifikasi antarmuka pembaruan formulir serta rapor.
+- [x] Menyimpan checkpoint pembaruan formulir serta rapor.

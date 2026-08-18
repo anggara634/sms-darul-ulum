@@ -1,7 +1,7 @@
 export type Predicate = "A" | "B" | "C" | "D";
 
-export type LedgerStudent = { id: number; nis: string; fullName: string };
-export type AcademicLedgerInput = { studentId: number; subjectId: number; subjectName: string; score: number | string | null };
+export type LedgerStudent = { id: number; nis: string; fullName: string; guardianPhone?: string | null };
+export type AcademicLedgerInput = { studentId: number; subjectId: number; subjectName: string; assessmentType?: "tugas" | "ulangan" | "uts" | "uas" | "proyek" | "praktik" | "lainnya"; score: number | string | null };
 export type TahfidzLedgerInput = { studentId: number; surah: string; ayatCount: number; kelancaran: number | string | null };
 
 /** Menentukan predikat berdasarkan ketentuan sekolah: >85 A, >75 B, >60 C, selainnya D. */
@@ -22,6 +22,14 @@ function asValidScores(values: Array<number | string | null>) {
   return values.map(value => Number(value)).filter(value => Number.isFinite(value));
 }
 
+/** Menghitung nilai akhir mapel sebagai rata-rata Tugas, UTS, dan UAS yang telah tersedia. Ulangan, proyek, praktik, dan lainnya masuk kelompok Tugas. */
+export function calculateAcademicFinalScore(grades: AcademicLedgerInput[]) {
+  const taskScores = asValidScores(grades.filter(grade => grade.assessmentType !== "uts" && grade.assessmentType !== "uas").map(grade => grade.score));
+  const utsScores = asValidScores(grades.filter(grade => grade.assessmentType === "uts").map(grade => grade.score));
+  const uasScores = asValidScores(grades.filter(grade => grade.assessmentType === "uas").map(grade => grade.score));
+  return average([average(taskScores), average(utsScores), average(uasScores)].filter((score): score is number => score !== null));
+}
+
 /** Menggabungkan semua komponen nilai akademis dan evaluasi Tahfidz untuk satu kelas. */
 export function buildClassLedger(input: {
   classId: number;
@@ -38,14 +46,13 @@ export function buildClassLedger(input: {
   const rows = input.students.map(student => {
     const studentGrades = input.academicGrades.filter(grade => grade.studentId === student.id);
     const studentTahfidz = input.tahfidzEvaluations.filter(evaluation => evaluation.studentId === student.id);
-    const academicScores = asValidScores(studentGrades.map(grade => grade.score));
     const tahfidzScores = asValidScores(studentTahfidz.map(evaluation => evaluation.kelancaran));
 
     const subjects = subjectColumns.map(subject => {
-      const scores = asValidScores(studentGrades.filter(grade => grade.subjectId === subject.id).map(grade => grade.score));
-      const score = average(scores);
+      const score = calculateAcademicFinalScore(studentGrades.filter(grade => grade.subjectId === subject.id));
       return { ...subject, score, predicate: score === null ? null : calculatePredicate(score) };
     });
+    const academicScores = subjects.map(subject => subject.score).filter((score): score is number => score !== null);
     const academicAverage = average(academicScores);
     const tahfidzAverage = average(tahfidzScores);
     const finalAverage = average([...academicScores, ...tahfidzScores]);
@@ -54,6 +61,7 @@ export function buildClassLedger(input: {
       studentId: student.id,
       nis: student.nis,
       studentName: student.fullName,
+      guardianPhone: student.guardianPhone ?? null,
       subjects,
       academicAverage,
       academicPredicate: academicAverage === null ? null : calculatePredicate(academicAverage),

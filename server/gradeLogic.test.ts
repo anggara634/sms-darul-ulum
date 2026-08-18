@@ -18,14 +18,16 @@ describe("buildClassLedger", () => {
       classId: 7,
       students: [{ id: 1, nis: "S-001", fullName: "Ahmad" }, { id: 2, nis: "S-002", fullName: "Fatimah" }],
       academicGrades: [
-        { studentId: 1, subjectId: 10, subjectName: "Matematika", score: "90" },
-        { studentId: 1, subjectId: 10, subjectName: "Matematika", score: "80" },
-        { studentId: 2, subjectId: 10, subjectName: "Matematika", score: "70" },
+        { studentId: 1, subjectId: 10, subjectName: "Matematika", assessmentType: "tugas", score: "90" },
+        { studentId: 1, subjectId: 10, subjectName: "Matematika", assessmentType: "tugas", score: "80" },
+        { studentId: 1, subjectId: 10, subjectName: "Matematika", assessmentType: "uts", score: "70" },
+        { studentId: 1, subjectId: 10, subjectName: "Matematika", assessmentType: "uas", score: "100" },
+        { studentId: 2, subjectId: 10, subjectName: "Matematika", assessmentType: "tugas", score: "70" },
       ],
       tahfidzEvaluations: [{ studentId: 1, surah: "Al-Fatihah", ayatCount: 7, kelancaran: "95" }],
     });
     expect(ledger.subjectColumns).toEqual([{ id: 10, name: "Matematika" }]);
-    expect(ledger.rows[0]).toMatchObject({ studentId: 1, academicAverage: 85, academicPredicate: "B", tahfidzAverage: 95, tahfidzTotalAyat: 7, finalAverage: 88.33333333333333, finalPredicate: "A" });
+    expect(ledger.rows[0]).toMatchObject({ studentId: 1, academicAverage: 85, academicPredicate: "B", tahfidzAverage: 95, tahfidzTotalAyat: 7, finalAverage: 90, finalPredicate: "A" });
     expect(ledger.rows[1]).toMatchObject({ studentId: 2, academicAverage: 70, academicPredicate: "C", tahfidzAverage: null, finalAverage: 70, finalPredicate: "C" });
   });
 });

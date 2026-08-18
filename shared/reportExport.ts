@@ -3,6 +3,7 @@ export type LedgerRow = {
   studentId: number;
   nis: string;
   studentName: string;
+  guardianPhone?: string | null;
   subjects: LedgerSubject[];
   academicAverage: number | null;
   academicPredicate: string | null;
