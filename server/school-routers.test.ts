@@ -5,6 +5,13 @@ const dbMocks = vi.hoisted(() => ({
   createStudent: vi.fn().mockResolvedValue(101),
   createClass: vi.fn().mockResolvedValue(102),
   createTeacher: vi.fn().mockResolvedValue(103),
+  getStudentById: vi.fn().mockResolvedValue({ id: 1, classId: 1 }),
+  createAcademicGrade: vi.fn().mockResolvedValue(106),
+  getAcademicGrade: vi.fn().mockResolvedValue({ id: 201, studentId: 81, classId: 3, subjectId: 1, academicYearId: 1 }),
+  updateAcademicGrade: vi.fn().mockResolvedValue(undefined),
+  createTahfidzEvaluation: vi.fn().mockResolvedValue(107),
+  getTahfidzEvaluation: vi.fn().mockResolvedValue({ id: 202, studentId: 82, classId: 3, academicYearId: 1 }),
+  updateTahfidzEvaluation: vi.fn().mockResolvedValue(undefined),
   ensureTeacherTeachingAssignment: vi.fn().mockResolvedValue(105),
   assertTeacherAssignment: vi.fn().mockResolvedValue({ id: 14 }),
   createLessonPlan: vi.fn().mockResolvedValue(104),
@@ -56,6 +63,36 @@ describe("school module router contracts", () => {
       teacherId: 7, subjectId: 4, classId: 3, academicYearId: 1,
     });
     expect(dbMocks.createActivity).toHaveBeenCalledWith(1, "Guru", "assign-teaching", expect.any(String), 105);
+  });
+
+  it("menolak Nilai Akademis dan Tahfidz ketika siswa tidak berada pada kelas yang dikirimkan", async () => {
+    const caller = appRouter.createCaller(context("teacher"));
+    dbMocks.getStudentById.mockResolvedValueOnce({ id: 71, classId: 9 });
+    await expect(caller.academicGrades.create({
+      studentId: 71, classId: 3, subjectId: 1, academicYearId: 1, semester: "ganjil", assessmentType: "tugas",
+      componentName: "Tugas Bab 1", score: 90, assessmentDate: "2026-08-18",
+    })).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Siswa tidak terdaftar pada kelas yang dipilih." });
+    expect(dbMocks.createAcademicGrade).not.toHaveBeenCalled();
+
+    dbMocks.getStudentById.mockResolvedValueOnce({ id: 72, classId: 8 });
+    await expect(caller.tahfidz.create({
+      studentId: 72, classId: 3, academicYearId: 1, semester: "ganjil", surah: "Al-Fatihah", ayatRange: "1–7",
+      ayatCount: 7, juz: 1, kelancaran: 92, fluencyPredicate: "mumtaz", evaluatedAt: "2026-08-18",
+    })).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Siswa tidak terdaftar pada kelas yang dipilih." });
+    expect(dbMocks.createTahfidzEvaluation).not.toHaveBeenCalled();
+  });
+
+  it("menolak pembaruan nilai apabila kombinasi siswa dan kelas tidak lagi sesuai", async () => {
+    const caller = appRouter.createCaller(context("teacher"));
+    dbMocks.getStudentById.mockResolvedValueOnce({ id: 81, classId: 9 });
+    await expect(caller.academicGrades.update({ id: 201, data: { classId: 3 } }))
+      .rejects.toMatchObject({ code: "BAD_REQUEST", message: "Siswa tidak terdaftar pada kelas yang dipilih." });
+    expect(dbMocks.updateAcademicGrade).not.toHaveBeenCalled();
+
+    dbMocks.getStudentById.mockResolvedValueOnce({ id: 82, classId: 8 });
+    await expect(caller.tahfidz.update({ id: 202, data: { classId: 3 } }))
+      .rejects.toMatchObject({ code: "BAD_REQUEST", message: "Siswa tidak terdaftar pada kelas yang dipilih." });
+    expect(dbMocks.updateTahfidzEvaluation).not.toHaveBeenCalled();
   });
 
   it("menulis RPP guru pada penugasan kelas yang tervalidasi", async () => {

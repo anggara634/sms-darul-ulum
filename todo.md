@@ -75,3 +75,7 @@
 - [x] Menyimpan checkpoint pembaruan audit bug setelah seluruh verifikasi selesai.
 - [x] Mencegah penugasan guru tersimpan secara parsial apabila penugasan mapel atau kelas gagal.
 - [x] Mencegah pemilihan kombinasi siswa dan kelas yang tidak sesuai pada formulir Nilai Akademis serta Tahfidz.
+- [x] Menambahkan validasi server yang menolak penyimpanan nilai jika siswa tidak berada pada kelas yang dikirimkan.
+- [x] Menambahkan uji regresi untuk penolakan kombinasi siswa-kelas yang tidak sesuai pada Nilai Akademis dan Tahfidz.
+- [x] Memverifikasi pengujian, tipe, dan build setelah validasi server siswa-kelas ditambahkan.
+- [x] Menyimpan checkpoint validasi server kecocokan siswa dan kelas.

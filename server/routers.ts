@@ -29,6 +29,7 @@ function asInternalError(error: unknown) {
   throw new TRPCError({ code: "BAD_REQUEST", message });
 }
 
+/** Invarian server: nilai hanya boleh ditulis pada kelas tempat siswa terdaftar. */
 async function assertStudentClass(studentId: number, classId: number) {
   const student = await db.getStudentById(studentId);
   if (!student || student.classId !== classId) {
