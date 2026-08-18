@@ -193,6 +193,15 @@ export const appRouter = router({
         return { success: true };
       } catch (error) { asInternalError(error); }
     }),
+    assignTeaching: adminProcedure.input(z.object({
+      teacherId: z.number().int().positive(), classId: z.number().int().positive(), subjectId: z.number().int().positive(), academicYearId: z.number().int().positive(),
+    })).mutation(async ({ input, ctx }) => {
+      try {
+        const id = await db.ensureTeacherTeachingAssignment(input);
+        await db.createActivity(ctx.user.id, "Guru", "assign-teaching", "Menetapkan mata pelajaran dan kelas guru.", id);
+        return { id };
+      } catch (error) { asInternalError(error); }
+    }),
     assignSubject: adminProcedure.input(z.object({ teacherId: z.number().int().positive(), subjectId: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
       try {
         const id = await db.createTeacherSubjectAssignment(input);

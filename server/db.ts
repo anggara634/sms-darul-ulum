@@ -342,6 +342,30 @@ export async function createTeacherClassAssignment(values: typeof teacherClassAs
   return Number(result[0].insertId);
 }
 
+/**
+ * Menetapkan mapel dan kelas dalam satu transaksi.
+ * Mapel dapat sudah ada; penugasan kelas tetap harus tersimpan atau seluruh transaksi dibatalkan.
+ */
+export async function ensureTeacherTeachingAssignment(values: {
+  teacherId: number;
+  subjectId: number;
+  classId: number;
+  academicYearId: number;
+}) {
+  const db = await requireDb();
+  return db.transaction(async tx => {
+    await tx
+      .insert(teacherSubjectAssignments)
+      .values({ teacherId: values.teacherId, subjectId: values.subjectId })
+      .onDuplicateKeyUpdate({ set: { teacherId: values.teacherId } });
+    const result = await tx
+      .insert(teacherClassAssignments)
+      .values(values)
+      .onDuplicateKeyUpdate({ set: { teacherId: values.teacherId } });
+    return Number(result[0].insertId);
+  });
+}
+
 export async function deleteTeacherClassAssignment(id: number) {
   const db = await requireDb();
   await db.delete(teacherClassAssignments).where(eq(teacherClassAssignments.id, id));

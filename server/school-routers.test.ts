@@ -5,6 +5,7 @@ const dbMocks = vi.hoisted(() => ({
   createStudent: vi.fn().mockResolvedValue(101),
   createClass: vi.fn().mockResolvedValue(102),
   createTeacher: vi.fn().mockResolvedValue(103),
+  ensureTeacherTeachingAssignment: vi.fn().mockResolvedValue(105),
   assertTeacherAssignment: vi.fn().mockResolvedValue({ id: 14 }),
   createLessonPlan: vi.fn().mockResolvedValue(104),
   getCombinedLedger: vi.fn().mockResolvedValue({
@@ -43,6 +44,18 @@ describe("school module router contracts", () => {
     await caller.teachers.create({ nip: "19860101", fullName: "Ustadzah Hana", isActive: true });
     expect(dbMocks.createClass).toHaveBeenCalledWith(expect.objectContaining({ name: "1 Abu Bakar" }));
     expect(dbMocks.createTeacher).toHaveBeenCalledWith(expect.objectContaining({ fullName: "Ustadzah Hana" }));
+  });
+
+  it("menetapkan mata pelajaran dan kelas guru melalui satu prosedur atomik", async () => {
+    const result = await appRouter.createCaller(context("admin")).teachers.assignTeaching({
+      teacherId: 7, subjectId: 4, classId: 3, academicYearId: 1,
+    });
+    expect(result).toEqual({ id: 105 });
+    expect(dbMocks.ensureTeacherTeachingAssignment).toHaveBeenCalledTimes(1);
+    expect(dbMocks.ensureTeacherTeachingAssignment).toHaveBeenCalledWith({
+      teacherId: 7, subjectId: 4, classId: 3, academicYearId: 1,
+    });
+    expect(dbMocks.createActivity).toHaveBeenCalledWith(1, "Guru", "assign-teaching", expect.any(String), 105);
   });
 
   it("menulis RPP guru pada penugasan kelas yang tervalidasi", async () => {

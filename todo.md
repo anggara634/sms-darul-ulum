@@ -68,4 +68,10 @@
 - [x] Mengumpulkan dokumentasi resmi domain/subdomain Vercel dan Render serta batas kompatibilitas aplikasi sekolah.
 - [x] Menyusun naskah presentasi panduan konfigurasi domain untuk staf sekolah.
 - [x] Membuat presentasi panduan Vercel/Render.
-- [ ] Menyerahkan berkas presentasi kepada staf sekolah.
+- [x] Menyerahkan berkas presentasi kepada staf sekolah.
+- [x] Menjalankan audit menyeluruh terhadap kode, pengujian, log runtime, dan alur aplikasi utama.
+- [x] Memperbaiki seluruh bug yang dapat direproduksi dan menambahkan uji regresi yang relevan.
+- [x] Memverifikasi ulang build, pengujian, dan tampilan aplikasi setelah perbaikan bug.
+- [x] Menyimpan checkpoint pembaruan audit bug setelah seluruh verifikasi selesai.
+- [x] Mencegah penugasan guru tersimpan secara parsial apabila penugasan mapel atau kelas gagal.
+- [x] Mencegah pemilihan kombinasi siswa dan kelas yang tidak sesuai pada formulir Nilai Akademis serta Tahfidz.
