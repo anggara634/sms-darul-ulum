@@ -15,6 +15,7 @@ import {
   classes,
   documentAttachments,
   gradeLedgers,
+  gradeWeightSettings,
   homeroomTeacherHistory,
   InsertUser,
   lessonPlans,
@@ -24,12 +25,13 @@ import {
   teacherClassAssignments,
   teacherSubjectAssignments,
   teachers,
+  reportSettings,
   User,
   users,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { isBootstrapAdministrator } from "@shared/administratorPromotion";
-import { buildClassLedger } from "./gradeLogic";
+import { buildClassLedger, DEFAULT_GRADE_WEIGHTS, type GradeWeights } from "./gradeLogic";
 import { academicYearHorizon, buildAcademicYearRange } from "../shared/academicYears";
 import { buildHomeroomSyncPlan, executeHomeroomSync, HomeroomSyncPlan } from "../shared/homeroomSync";
 import { TeachingRole, isTeachingRoleAuthorized, teachingRoleForSubjectCategory } from "../shared/teachingRoles";
@@ -551,6 +553,51 @@ export async function listAcademicYears() {
   return db.select().from(academicYears).orderBy(desc(academicYears.isActive), desc(academicYears.startDate));
 }
 
+function mapGradeWeights(row?: { taskWeight: string | number; utsWeight: string | number; uasWeight: string | number } | null): GradeWeights {
+  return row ? { taskWeight: Number(row.taskWeight), utsWeight: Number(row.utsWeight), uasWeight: Number(row.uasWeight) } : DEFAULT_GRADE_WEIGHTS;
+}
+
+export async function getGradeWeightSettings(academicYearId: number, semester: "ganjil" | "genap") {
+  const db = await requireDb();
+  const result = await db.select().from(gradeWeightSettings).where(and(eq(gradeWeightSettings.academicYearId, academicYearId), eq(gradeWeightSettings.semester, semester))).limit(1);
+  return { ...mapGradeWeights(result[0]), academicYearId, semester };
+}
+
+export async function upsertGradeWeightSettings(input: GradeWeights & { academicYearId: number; semester: "ganjil" | "genap"; updatedByUserId: number }) {
+  const db = await requireDb();
+  await db.insert(gradeWeightSettings).values({ ...input, taskWeight: String(input.taskWeight), utsWeight: String(input.utsWeight), uasWeight: String(input.uasWeight) }).onDuplicateKeyUpdate({ set: { taskWeight: String(input.taskWeight), utsWeight: String(input.utsWeight), uasWeight: String(input.uasWeight), updatedByUserId: input.updatedByUserId } });
+  return getGradeWeightSettings(input.academicYearId, input.semester);
+}
+
+export async function getReportSettings() {
+  const db = await requireDb();
+  const result = await db.select().from(reportSettings).where(eq(reportSettings.id, 1)).limit(1);
+  return result[0] ?? { id: 1, principalName: null, principalNip: null, principalSignatureUrl: null };
+}
+
+export async function upsertReportSettings(input: { principalName: string | null; principalNip: string | null; principalSignatureUrl?: string | null; updatedByUserId: number }) {
+  const db = await requireDb();
+  await db.insert(reportSettings).values({ id: 1, ...input }).onDuplicateKeyUpdate({ set: { principalName: input.principalName, principalNip: input.principalNip, ...(input.principalSignatureUrl !== undefined ? { principalSignatureUrl: input.principalSignatureUrl } : {}), updatedByUserId: input.updatedByUserId } });
+  return getReportSettings();
+}
+
+export async function updateTeacherSignature(teacherId: number, signatureUrl: string) {
+  const db = await requireDb();
+  await db.update(teachers).set({ signatureUrl }).where(eq(teachers.id, teacherId));
+}
+
+export async function getReportSignatories(classId: number) {
+  const db = await requireDb();
+  const [classRow, settings] = await Promise.all([
+    db.select({ homeroomTeacherId: classes.homeroomTeacherId, homeroomName: teachers.fullName, homeroomNip: teachers.nip, homeroomSignatureUrl: teachers.signatureUrl }).from(classes).leftJoin(teachers, eq(classes.homeroomTeacherId, teachers.id)).where(eq(classes.id, classId)).limit(1),
+    getReportSettings(),
+  ]);
+  return {
+    homeroom: classRow[0] ? { id: classRow[0].homeroomTeacherId, name: classRow[0].homeroomName, nip: classRow[0].homeroomNip, signatureUrl: classRow[0].homeroomSignatureUrl } : null,
+    principal: { name: settings.principalName, nip: settings.principalNip, signatureUrl: settings.principalSignatureUrl },
+  };
+}
+
 export async function listLessonPlansForUser(user: User) {
   const db = await requireDb();
   const rows = db
@@ -752,7 +799,7 @@ export async function getLedger(classId: number, academicYearId: number, semeste
 /** Membentuk Leger kelas secara langsung dari seluruh nilai akademis dan Nilai Tahfidz. */
 export async function getCombinedLedger(classId: number, academicYearId: number, semester: "ganjil" | "genap") {
   const db = await requireDb();
-  const [studentRows, academicRows, tahfidzRows] = await Promise.all([
+  const [studentRows, academicRows, tahfidzRows, academicWeights, signatures] = await Promise.all([
     db.select({ id: students.id, nis: students.nis, fullName: students.fullName, guardianPhone: students.guardianPhone })
       .from(students)
       .where(eq(students.classId, classId))
@@ -764,6 +811,8 @@ export async function getCombinedLedger(classId: number, academicYearId: number,
     db.select({ studentId: tahfidzEvaluations.studentId, surah: tahfidzEvaluations.surah, ayatCount: tahfidzEvaluations.ayatCount, kelancaran: tahfidzEvaluations.kelancaran })
       .from(tahfidzEvaluations)
       .where(and(eq(tahfidzEvaluations.classId, classId), eq(tahfidzEvaluations.academicYearId, academicYearId), eq(tahfidzEvaluations.semester, semester))),
+    getGradeWeightSettings(academicYearId, semester),
+    getReportSignatories(classId),
   ]);
-  return buildClassLedger({ classId, students: studentRows, academicGrades: academicRows, tahfidzEvaluations: tahfidzRows });
+  return { ...buildClassLedger({ classId, students: studentRows, academicGrades: academicRows, tahfidzEvaluations: tahfidzRows, academicWeights }), academicWeights, signatures };
 }

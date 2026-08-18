@@ -13,6 +13,7 @@ import StudentsPage from "@/pages/StudentsPage";
 import TahfidzPage from "@/pages/TahfidzPage";
 import TeachersPage from "@/pages/TeachersPage";
 import TeacherProfilePage from "@/pages/TeacherProfilePage";
+import ReportSettingsPage from "@/pages/ReportSettingsPage";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { AcademicYearProvider } from "./contexts/AcademicYearContext";
@@ -33,6 +34,7 @@ function Router() {
     <Route path="/rapor">{() => <Shell><StudentReportPage /></Shell>}</Route>
     <Route path="/nilai-tahfidz">{() => <Shell><TahfidzPage /></Shell>}</Route>
     <Route path="/profil">{() => <Shell><TeacherProfilePage /></Shell>}</Route>
+    <Route path="/pengaturan-rapor">{() => <Shell><ReportSettingsPage /></Shell>}</Route>
     <Route path="/404" component={NotFound} />
     <Route component={NotFound} />
   </Switch>;

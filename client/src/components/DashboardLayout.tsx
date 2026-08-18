@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   ShieldCheck,
+  Settings2,
   TableProperties,
   UserRound,
   UsersRound,
@@ -34,6 +35,7 @@ const navigation: NavItem[] = [
   { label: "Leger", path: "/leger", icon: TableProperties, section: "ledger" },
   { label: "Rapor Siswa", path: "/rapor", icon: FileText, section: "reports" },
   { label: "Nilai Tahfidz", path: "/nilai-tahfidz", icon: BookOpenCheck, section: "tahfidz" },
+  { label: "Pengaturan Rapor", path: "/pengaturan-rapor", icon: Settings2, section: "reportSettings" },
   { label: "Profil Saya", path: "/profil", icon: UserRound, section: "profile" },
 ];
 

@@ -13,7 +13,7 @@ vi.mock("@/components/SchoolPrimitives", () => ({
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     reference: { classes: { useQuery: () => ({ data: [{ id: 3, name: "1 Abu Bakar" }] }) }, years: { useQuery: () => ({ data: [{ id: 1, name: "2026/2027" }] }) } },
-    ledger: { get: { useQuery: () => ({ data: { subjectColumns: [{ id: 1, name: "Matematika" }], rows: [{ studentId: 1, nis: "S-001", studentName: "Ahmad", subjects: [{ id: 1, name: "Matematika", score: 90, predicate: "A" }], academicAverage: 90, academicPredicate: "A", tahfidzAverage: 95, tahfidzPredicate: "A", tahfidzTotalAyat: 7, tahfidzSurahs: ["Al-Fatihah"], finalAverage: 92.5, finalPredicate: "A" }] }, isLoading: false }) } },
+    ledger: { get: { useQuery: () => ({ data: { subjectColumns: [{ id: 1, name: "Matematika" }], signatures: { homeroom: { name: "Ustadz Ahmad", nip: "19880101", signatureUrl: "https://storage.test/wali.png" }, principal: { name: "Ustadz Rahman", nip: "19800101", signatureUrl: "https://storage.test/kepsek.png" } }, rows: [{ studentId: 1, nis: "S-001", studentName: "Ahmad", subjects: [{ id: 1, name: "Matematika", score: 90, predicate: "A" }], academicAverage: 90, academicPredicate: "A", tahfidzAverage: 95, tahfidzPredicate: "A", tahfidzTotalAyat: 7, tahfidzSurahs: ["Al-Fatihah"], finalAverage: 92.5, finalPredicate: "A" }] }, isLoading: false }) } },
   },
 }));
 vi.mock("react", async importOriginal => {
@@ -35,5 +35,7 @@ describe("StudentReportPage", () => {
     expect(html).toContain("Kirim ke Wali");
     expect(html).toContain("Rata-rata Akademis");
     expect(html).toContain("Al-Fatihah");
+    expect(html).toContain("Ustadz Ahmad");
+    expect(html).toContain("Ustadz Rahman");
   });
 });

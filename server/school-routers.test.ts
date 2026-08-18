@@ -23,6 +23,11 @@ const dbMocks = vi.hoisted(() => ({
   createLessonPlan: vi.fn().mockResolvedValue(104),
   getTeacherProfile: vi.fn().mockResolvedValue({ id: 14, userId: 2, nip: "19880101", fullName: "Ustadz Ahmad", email: "ahmad@contoh.id", phone: "081234567890", address: "Sukamaju", isActive: true }),
   updateTeacherProfile: vi.fn().mockResolvedValue({ id: 14, userId: 2, nip: "19880101", fullName: "Ustadz Ahmad", email: "baru@contoh.id", phone: "0899999999", address: "Alamat Baru", isActive: true }),
+  getGradeWeightSettings: vi.fn().mockResolvedValue({ academicYearId: 1, semester: "ganjil", taskWeight: 30, utsWeight: 30, uasWeight: 40 }),
+  upsertGradeWeightSettings: vi.fn().mockResolvedValue({ academicYearId: 1, semester: "ganjil", taskWeight: 30, utsWeight: 30, uasWeight: 40 }),
+  getReportSettings: vi.fn().mockResolvedValue({ id: 1, principalName: "Ustadz Rahman", principalNip: "19800101", principalSignatureUrl: null }),
+  upsertReportSettings: vi.fn().mockResolvedValue({ id: 1, principalName: "Ustadz Rahman", principalNip: "19800101", principalSignatureUrl: "https://storage.test/signature.png" }),
+  updateTeacherSignature: vi.fn().mockResolvedValue(undefined),
   getCombinedLedger: vi.fn().mockResolvedValue({
     classId: 3,
     subjectColumns: [{ id: 2, name: "Matematika" }],
@@ -97,6 +102,23 @@ describe("school module router contracts", () => {
     expect(result).toEqual({ photoUrl: "https://storage.test/documents/surat.pdf" });
     expect(storageMocks.storagePut).toHaveBeenCalledWith(expect.stringContaining("students/1/1-"), expect.any(Buffer), "image/jpeg");
     expect(dbMocks.updateStudent).toHaveBeenCalledWith(1, { photoUrl: "https://storage.test/documents/surat.pdf" });
+  });
+
+  it("menyimpan bobot nilai semester yang totalnya tepat 100%", async () => {
+    const result = await appRouter.createCaller(context("admin")).gradingSettings.update({ academicYearId: 1, semester: "ganjil", taskWeight: 30, utsWeight: 30, uasWeight: 40 });
+    expect(result).toMatchObject({ taskWeight: 30, utsWeight: 30, uasWeight: 40 });
+    expect(dbMocks.upsertGradeWeightSettings).toHaveBeenCalledWith(expect.objectContaining({ academicYearId: 1, semester: "ganjil", updatedByUserId: 1 }));
+  });
+
+  it("menolak bobot nilai semester yang tidak berjumlah 100%", async () => {
+    await expect(appRouter.createCaller(context("admin")).gradingSettings.update({ academicYearId: 1, semester: "ganjil", taskWeight: 30, utsWeight: 30, uasWeight: 30 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("membatasi unggah tanda tangan digital kepada Administrator", async () => {
+    await expect(appRouter.createCaller(context("teacher")).reportSettings.uploadPrincipalSignature({ file: { fileName: "ttd.png", contentType: "image/png", base64: "aW1hZ2U=" } })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await appRouter.createCaller(context("admin")).reportSettings.uploadTeacherSignature({ teacherId: 14, file: { fileName: "ttd.png", contentType: "image/png", base64: "aW1hZ2U=" } });
+    expect(storageMocks.storagePut).toHaveBeenCalledWith(expect.stringContaining("report-signatures/homeroom/14/1-"), expect.any(Buffer), "image/png");
+    expect(dbMocks.updateTeacherSignature).toHaveBeenCalledWith(14, "https://storage.test/documents/surat.pdf");
   });
 
   it("meneruskan data Kelas dan Guru melalui prosedur Admin", async () => {

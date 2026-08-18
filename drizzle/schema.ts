@@ -36,6 +36,34 @@ export const academicYears = mysqlTable("academic_years", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+/** Bobot komponen nilai akademis yang dapat disesuaikan untuk setiap periode rapor. */
+export const gradeWeightSettings = mysqlTable(
+  "grade_weight_settings",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    academicYearId: int("academicYearId").notNull().references(() => academicYears.id, { onDelete: "cascade" }),
+    semester: mysqlEnum("semester", ["ganjil", "genap"]).notNull(),
+    taskWeight: decimal("taskWeight", { precision: 5, scale: 2 }).notNull().default("33.33"),
+    utsWeight: decimal("utsWeight", { precision: 5, scale: 2 }).notNull().default("33.33"),
+    uasWeight: decimal("uasWeight", { precision: 5, scale: 2 }).notNull().default("33.34"),
+    updatedByUserId: int("updatedByUserId").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => [uniqueIndex("grade_weight_year_semester_unique").on(table.academicYearId, table.semester)],
+);
+
+/** Identitas dan tanda tangan Kepala Sekolah untuk rapor yang diterbitkan. */
+export const reportSettings = mysqlTable("report_settings", {
+  id: int("id").primaryKey(),
+  principalName: varchar("principalName", { length: 180 }),
+  principalNip: varchar("principalNip", { length: 40 }),
+  principalSignatureUrl: varchar("principalSignatureUrl", { length: 500 }),
+  updatedByUserId: int("updatedByUserId").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
 /** Master mata pelajaran umum, keislaman, dan Tahfidz. */
 export const subjects = mysqlTable("subjects", {
   id: int("id").autoincrement().primaryKey(),
@@ -58,6 +86,7 @@ export const teachers = mysqlTable(
     email: varchar("email", { length: 320 }),
     phone: varchar("phone", { length: 30 }),
     address: text("address"),
+    signatureUrl: varchar("signatureUrl", { length: 500 }),
     isActive: boolean("isActive").default(true).notNull(),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

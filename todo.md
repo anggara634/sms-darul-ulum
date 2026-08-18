@@ -133,3 +133,19 @@
 - [x] Menyediakan pengiriman rapor melalui chat WhatsApp wali dengan pesan siap pakai dan pengingat lampiran PDF.
 - [x] Menambahkan regresi dan memverifikasi antarmuka pembaruan formulir serta rapor.
 - [x] Menyimpan checkpoint pembaruan formulir serta rapor.
+
+- [x] Mengaudit struktur nilai, Leger, Rapor, dan storage untuk pengaturan bobot serta tanda tangan digital.
+- [x] Menambahkan skema dan API pengaturan bobot Tugas, UTS, dan UAS per tahun ajaran serta semester.
+- [x] Menyediakan halaman Administrator untuk mengatur bobot nilai dengan total wajib 100%.
+- [x] Menghitung nilai akademis, Leger, dan Rapor memakai bobot semester yang aktif.
+- [x] Menambahkan profil tanda tangan digital Wali Kelas dan Kepala Sekolah yang dikelola Administrator.
+
+- [x] Memverifikasi regresi server dan antarmuka untuk profil Kepala Sekolah serta unggah tanda tangan Wali Kelas/Kepala Sekolah.
+- [x] Memastikan profil penandatangan menampilkan nama, NIP, keterkaitan Wali Kelas, dan tanda tangan secara lengkap.
+
+- [x] Membaca ulang dan menjalankan regresi UI khusus Pengaturan Rapor untuk membuktikan pratinjau profil dan tanda tangan tampil lengkap.
+- [x] Menjalankan validasi akhir setelah regresi UI Pengaturan Rapor tercakup.
+- [x] Menyimpan checkpoint setelah verifikasi end-to-end pengaturan tanda tangan digital selesai.
+- [x] Menampilkan tanda tangan digital yang tersimpan pada rapor cetak dan PDF.
+- [x] Menambahkan regresi dan memverifikasi antarmuka pembaruan bobot serta tanda tangan.
+- [x] Menyimpan checkpoint pembaruan bobot serta tanda tangan.

@@ -25,6 +25,15 @@ const studentPhotoFileSchema = z.object({
   contentType: z.enum(["image/png", "image/jpeg", "image/webp"]),
   base64: z.string().min(1).max(4_000_000),
 });
+const reportSignatureFileSchema = z.object({
+  fileName: z.string().min(1).max(160).regex(/\.(png|jpe?g|webp)$/i, "Tanda tangan harus PNG, JPG, JPEG, atau WEBP."),
+  contentType: z.enum(["image/png", "image/jpeg", "image/webp"]),
+  base64: z.string().min(1).max(4_000_000),
+});
+const gradeWeightInputSchema = z.object({
+  academicYearId: z.number().int().positive(), semester: semesterSchema,
+  taskWeight: z.number().min(0).max(100), utsWeight: z.number().min(0).max(100), uasWeight: z.number().min(0).max(100),
+}).superRefine((input, context) => { if (Math.abs(input.taskWeight + input.utsWeight + input.uasWeight - 100) > 0.001) context.addIssue({ code: z.ZodIssueCode.custom, message: "Total bobot Tugas, UTS, dan UAS harus tepat 100%." }); });
 const studentInputSchema = z.object({
   nis: z.string().min(2).max(40),
   nisn: z.string().min(8).max(40).nullable().optional(),
@@ -63,6 +72,14 @@ async function storeStudentPhoto(userId: number, studentId: number, file: z.infe
   if (!content.length || content.length > 3 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Ukuran foto siswa maksimal 3 MB." });
   const safeFileName = file.fileName.replace(/[^a-zA-Z0-9._-]/g, "-");
   const stored = await storagePut(`students/${studentId}/${userId}-${Date.now()}-${safeFileName}`, content, file.contentType);
+  return stored.url;
+}
+
+async function storeReportSignature(userId: number, signer: "principal" | "homeroom", signerId: number | "school", file: z.infer<typeof reportSignatureFileSchema>) {
+  const content = Buffer.from(file.base64, "base64");
+  if (!content.length || content.length > 3 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Ukuran tanda tangan maksimal 3 MB." });
+  const safeFileName = file.fileName.replace(/[^a-zA-Z0-9._-]/g, "-");
+  const stored = await storagePut(`report-signatures/${signer}/${signerId}/${userId}-${Date.now()}-${safeFileName}`, content, file.contentType);
   return stored.url;
 }
 
@@ -119,6 +136,37 @@ export const appRouter = router({
     subjects: protectedProcedure.query(() => db.listSubjects()),
     classes: protectedProcedure.query(({ ctx }) => db.listClassesForUser(ctx.user)),
     teachers: protectedProcedure.query(({ ctx }) => db.listTeachersForUser(ctx.user)),
+  }),
+
+  gradingSettings: router({
+    get: protectedProcedure.input(z.object({ academicYearId: z.number().int().positive(), semester: semesterSchema })).query(({ input }) => db.getGradeWeightSettings(input.academicYearId, input.semester)),
+    update: adminProcedure.input(gradeWeightInputSchema).mutation(async ({ input, ctx }) => {
+      const setting = await db.upsertGradeWeightSettings({ ...input, updatedByUserId: ctx.user.id });
+      await db.createActivity(ctx.user.id, "Pengaturan Nilai", "update", `Memperbarui bobot ${input.semester} menjadi Tugas ${input.taskWeight}%, UTS ${input.utsWeight}%, UAS ${input.uasWeight}%.`);
+      return setting;
+    }),
+  }),
+
+  reportSettings: router({
+    get: protectedProcedure.query(() => db.getReportSettings()),
+    updatePrincipal: adminProcedure.input(z.object({ principalName: z.string().min(2).max(180).nullable(), principalNip: z.string().max(40).nullable() })).mutation(async ({ input, ctx }) => {
+      const setting = await db.upsertReportSettings({ ...input, updatedByUserId: ctx.user.id });
+      await db.createActivity(ctx.user.id, "Pengaturan Rapor", "update-principal", "Memperbarui identitas Kepala Sekolah pada rapor.");
+      return setting;
+    }),
+    uploadPrincipalSignature: adminProcedure.input(z.object({ file: reportSignatureFileSchema })).mutation(async ({ input, ctx }) => {
+      const signatureUrl = await storeReportSignature(ctx.user.id, "principal", "school", input.file);
+      const current = await db.getReportSettings();
+      await db.upsertReportSettings({ principalName: current.principalName, principalNip: current.principalNip, principalSignatureUrl: signatureUrl, updatedByUserId: ctx.user.id });
+      await db.createActivity(ctx.user.id, "Pengaturan Rapor", "upload-principal-signature", "Memperbarui tanda tangan digital Kepala Sekolah.");
+      return { signatureUrl };
+    }),
+    uploadTeacherSignature: adminProcedure.input(z.object({ teacherId: z.number().int().positive(), file: reportSignatureFileSchema })).mutation(async ({ input, ctx }) => {
+      const signatureUrl = await storeReportSignature(ctx.user.id, "homeroom", input.teacherId, input.file);
+      await db.updateTeacherSignature(input.teacherId, signatureUrl);
+      await db.createActivity(ctx.user.id, "Pengaturan Rapor", "upload-homeroom-signature", "Memperbarui tanda tangan digital Wali Kelas.", input.teacherId);
+      return { signatureUrl };
+    }),
   }),
 
   documents: router({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildClassLedger, calculatePredicate } from "./gradeLogic";
+import { buildClassLedger, calculateAcademicFinalScore, calculatePredicate } from "./gradeLogic";
 
 describe("calculatePredicate", () => {
   it("menggunakan ambang predikat sekolah secara ketat", () => {
@@ -29,5 +29,24 @@ describe("buildClassLedger", () => {
     expect(ledger.subjectColumns).toEqual([{ id: 10, name: "Matematika" }]);
     expect(ledger.rows[0]).toMatchObject({ studentId: 1, academicAverage: 85, academicPredicate: "B", tahfidzAverage: 95, tahfidzTotalAyat: 7, finalAverage: 90, finalPredicate: "A" });
     expect(ledger.rows[1]).toMatchObject({ studentId: 2, academicAverage: 70, academicPredicate: "C", tahfidzAverage: null, finalAverage: 70, finalPredicate: "C" });
+  });
+});
+
+describe("calculateAcademicFinalScore", () => {
+  it("menggunakan bobot Tugas, UTS, dan UAS yang ditetapkan untuk semester", () => {
+    const score = calculateAcademicFinalScore([
+      { studentId: 1, subjectId: 1, subjectName: "Matematika", assessmentType: "tugas", score: 90 },
+      { studentId: 1, subjectId: 1, subjectName: "Matematika", assessmentType: "uts", score: 80 },
+      { studentId: 1, subjectId: 1, subjectName: "Matematika", assessmentType: "uas", score: 84 },
+    ], { taskWeight: 20, utsWeight: 30, uasWeight: 50 });
+    expect(score).toBe(84);
+  });
+
+  it("menormalkan bobot aktif saat salah satu komponen belum tersedia", () => {
+    const score = calculateAcademicFinalScore([
+      { studentId: 1, subjectId: 1, subjectName: "Matematika", assessmentType: "tugas", score: 90 },
+      { studentId: 1, subjectId: 1, subjectName: "Matematika", assessmentType: "uts", score: 70 },
+    ], { taskWeight: 20, utsWeight: 30, uasWeight: 50 });
+    expect(score).toBe(78);
   });
 });
