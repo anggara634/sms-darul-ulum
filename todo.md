@@ -65,3 +65,7 @@
 - [x] Memverifikasi tampilan responsif melalui rute login Administrator; sesi Admin yang aktif diarahkan kembali ke dashboard sebagaimana dirancang.
 - [x] Menyimpan checkpoint login khusus Administrator.
 - [x] Menyimpan checkpoint login khusus Administrator.
+- [x] Mengumpulkan dokumentasi resmi domain/subdomain Vercel dan Render serta batas kompatibilitas aplikasi sekolah.
+- [x] Menyusun naskah presentasi panduan konfigurasi domain untuk staf sekolah.
+- [x] Membuat presentasi panduan Vercel/Render.
+- [ ] Menyerahkan berkas presentasi kepada staf sekolah.

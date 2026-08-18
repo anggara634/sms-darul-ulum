@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    .slide-container { width: 1280px; min-height: 720px; background: #FAFAFA; color: #171717; display: flex; flex-direction: column; }
+    .header { display: grid; grid-template-columns: 210px 1fr; gap: 32px; margin-left: 70px; margin-right: 70px; padding-top: 48px; border-bottom: 5px solid #171717; }
+    .section-no { color: #2563EB; font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: 900; letter-spacing: 2px; line-height: 1.2; padding-top: 11px; text-transform: uppercase; }
+    h1 { font-family: Arial, Helvetica, sans-serif; font-size: 49px; font-weight: 900; letter-spacing: -2.2px; line-height: 0.97; padding-top: 0; text-transform: uppercase; }
+    .content { display: grid; grid-template-columns: 33% 67%; gap: 42px; margin-left: 70px; margin-right: 70px; padding-top: 33px; }
+    .thesis { background: #2563EB; color: #FAFAFA; min-height: 475px; display: flex; flex-direction: column; justify-content: space-between; padding-top: 34px; padding-left: 30px; padding-right: 30px; }
+    .thesis-label { font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 900; letter-spacing: 1.8px; line-height: 1.25; text-transform: uppercase; }
+    .thesis h2 { font-family: Arial, Helvetica, sans-serif; font-size: 43px; font-weight: 900; letter-spacing: -1.8px; line-height: 0.94; text-transform: uppercase; }
+    .thesis p { font-family: Arial, Helvetica, sans-serif; font-size: 18px; font-weight: 500; line-height: 1.34; }
+    .reasons { min-height: 475px; display: flex; flex-direction: column; }
+    .reason { display: grid; grid-template-columns: 74px 1fr; gap: 22px; border-top: 2px solid #BDBDBD; min-height: 116px; align-items: center; }
+    .reason:first-child { border-top: 6px solid #2563EB; }
+    .number { color: #2563EB; font-family: Arial, Helvetica, sans-serif; font-size: 31px; font-weight: 900; letter-spacing: -1px; }
+    .reason-title { font-family: Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 900; letter-spacing: -0.6px; line-height: 1.05; text-transform: uppercase; }
+    .reason-copy { color: #404040; font-family: Arial, Helvetica, sans-serif; font-size: 17px; font-weight: 500; line-height: 1.3; padding-top: 7px; }
+    .caveat { background: #171717; color: #FAFAFA; min-height: 92px; display: flex; align-items: center; margin-top: 18px; padding-top: 14px; padding-left: 22px; padding-right: 22px; }
+    .caveat strong { color: #FAFAFA; font-family: Arial, Helvetica, sans-serif; font-size: 17px; font-weight: 900; letter-spacing: .3px; }
+    .caveat span { color: #FAFAFA; font-family: Arial, Helvetica, sans-serif; font-size: 16px; font-weight: 500; line-height: 1.3; margin-left: 11px; }
+    .source { color: #6B6B6B; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 500; letter-spacing: .2px; margin-left: 70px; padding-top: 11px; }
+  </style>
+</head>
+<body>
+  <div class="slide-container">
+    <header class="header">
+      <div class="section-no">04 / Pilihan Migrasi</div>
+      <h1>Mengapa Render Lebih<br />Sesuai untuk Migrasi</h1>
+    </header>
+    <main class="content">
+      <section class="thesis">
+        <div class="thesis-label">Kesimpulan singkat</div>
+        <h2>Lebih dekat<br />dengan bentuk<br />aplikasi saat ini.</h2>
+        <p>Render Web Service lebih mudah dipetakan ke aplikasi yang sudah memakai server Express.</p>
+      </section>
+      <section class="reasons">
+        <article class="reason">
+          <div class="number">01</div>
+          <div>
+            <div class="reason-title">Cocok untuk server Express</div>
+            <p class="reason-copy">Aplikasi sekolah memakai React/Vite + Express + tRPC. Pola ini selaras dengan layanan web Node.js yang dideploy sebagai Web Service.</p>
+          </div>
+        </article>
+        <article class="reason">
+          <div class="number">02</div>
+          <div>
+            <div class="reason-title">Ada alamat sementara</div>
+            <p class="reason-copy">Render memberi alamat <strong>onrender.com</strong> untuk layanan web; alamat itu tetap tersedia saat domain sekolah nanti ditambahkan.[1]</p>
+          </div>
+        </article>
+        <article class="reason">
+          <div class="number">03</div>
+          <div>
+            <div class="reason-title">Alur publikasi jelas</div>
+            <p class="reason-copy">Kode dihubungkan dari repositori Git, lalu layanan dibuat, perintah build/start diisi, dan alamat hasil deploy diuji.[2]</p>
+          </div>
+        </article>
+        <div class="caveat"><strong>Penting:</strong><span>Render bukan pemindahan otomatis. Database, login, penyimpanan dokumen, dan secret tetap harus disiapkan ulang.</span></div>
+      </section>
+    </main>
+    <div class="source">[1] Render Docs — Custom Domains &nbsp;&nbsp; [2] Render Docs — Deploy a Node Express App</div>
+  </div>
+</body>
+</html>

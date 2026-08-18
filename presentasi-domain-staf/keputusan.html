@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    .slide-container { width: 1280px; min-height: 720px; background: #FAFAFA; color: #171717; display: flex; flex-direction: column; }
+    .header { display: grid; grid-template-columns: 190px 1fr; gap: 34px; margin-left: 70px; margin-right: 70px; padding-top: 48px; border-bottom: 5px solid #171717; }
+    .section-no { color: #2563EB; font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: 900; letter-spacing: 2px; line-height: 1.25; padding-top: 10px; text-transform: uppercase; }
+    h1 { font-family: Arial, Helvetica, sans-serif; font-size: 49px; font-weight: 900; letter-spacing: -2.2px; line-height: 0.97; text-transform: uppercase; }
+    .content { display: grid; grid-template-columns: 33% 67%; gap: 42px; margin-left: 70px; margin-right: 70px; padding-top: 34px; }
+    .principle { background: #2563EB; color: #FAFAFA; min-height: 450px; display: flex; flex-direction: column; justify-content: space-between; padding-top: 33px; padding-left: 30px; padding-right: 30px; }
+    .principle-label { font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 900; letter-spacing: 1.9px; text-transform: uppercase; }
+    .principle h2 { font-family: Arial, Helvetica, sans-serif; font-size: 42px; font-weight: 900; letter-spacing: -1.8px; line-height: 0.94; text-transform: uppercase; }
+    .principle p { font-family: Arial, Helvetica, sans-serif; font-size: 18px; font-weight: 500; line-height: 1.34; }
+    .decision-table { min-height: 450px; }
+    .table-head, .decision-row { display: grid; grid-template-columns: 42% 58%; column-gap: 22px; }
+    .table-head { color: #2563EB; font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 900; letter-spacing: 1.8px; min-height: 42px; padding-top: 11px; text-transform: uppercase; }
+    .decision-row { border-top: 2px solid #C9C9C9; min-height: 99px; align-items: center; }
+    .decision-row:last-child { border-bottom: 2px solid #C9C9C9; }
+    .condition { font-family: Arial, Helvetica, sans-serif; font-size: 20px; font-weight: 900; letter-spacing: -0.5px; line-height: 1.1; }
+    .action { color: #404040; font-family: Arial, Helvetica, sans-serif; font-size: 17px; font-weight: 500; line-height: 1.3; }
+    .action strong { color: #171717; font-weight: 900; }
+    .close { display: grid; grid-template-columns: 210px 1fr; gap: 22px; background: #171717; color: #FAFAFA; margin-top: 14px; margin-left: 70px; margin-right: 70px; min-height: 74px; padding-top: 16px; padding-left: 23px; padding-right: 23px; }
+    .close-label { color: #79A4FF; font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 900; letter-spacing: 1.8px; line-height: 1.25; text-transform: uppercase; }
+    .close-copy { font-family: Arial, Helvetica, sans-serif; font-size: 16px; font-weight: 500; line-height: 1.3; }
+  </style>
+</head>
+<body>
+  <div class="slide-container">
+    <header class="header">
+      <div class="section-no">09 / Penutup</div>
+      <h1>Prosedur Keputusan<br />untuk Staf</h1>
+    </header>
+    <main class="content">
+      <section class="principle">
+        <div class="principle-label">Pegangan sederhana</div>
+        <h2>Gunakan<br />yang siap.<br />Pindahkan<br />yang perlu.</h2>
+        <p>Keamanan data dan kesiapan penggunaan guru lebih penting daripada cepat mengganti alamat web.</p>
+      </section>
+      <section class="decision-table" aria-label="Tabel prosedur keputusan">
+        <div class="table-head"><div>Kondisi sekolah</div><div>Tindakan berikutnya</div></div>
+        <div class="decision-row">
+          <div class="condition">Belum ada domain sekolah</div>
+          <div class="action"><strong>Bagikan alamat Manus yang sudah aktif.</strong> Ini adalah cara tercepat agar guru dapat mulai memakai aplikasi.</div>
+        </div>
+        <div class="decision-row">
+          <div class="condition">Sudah memiliki domain sekolah</div>
+          <div class="action"><strong>Hubungkan domain di panel proyek.</strong> Tidak perlu memindahkan aplikasi atau data ke hosting lain.</div>
+        </div>
+        <div class="decision-row">
+          <div class="condition">Akan memakai Render</div>
+          <div class="action"><strong>Tunjuk penanggung jawab teknis.</strong> Selesaikan database, autentikasi, storage, secret, dan uji migrasi terlebih dahulu.</div>
+        </div>
+        <div class="decision-row">
+          <div class="condition">Alamat baru sudah siap</div>
+          <div class="action"><strong>Uji dengan satu akun Admin dan satu akun Guru.</strong> Baru kemudian URL baru boleh diumumkan kepada seluruh staf.</div>
+        </div>
+      </section>
+    </main>
+    <footer class="close">
+      <div class="close-label">Terima kasih</div>
+      <div class="close-copy">Simpan tautan aktif dan akses administrator pada pengurus sekolah yang berwenang. Pastikan selalu ada prosedur pemulihan sebelum melakukan perubahan hosting atau domain.</div>
+    </footer>
+  </div>
+</body>
+</html>

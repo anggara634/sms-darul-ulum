@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    .slide-container { width: 1280px; min-height: 720px; background: #FAFAFA; color: #171717; padding-top: 48px; padding-left: 70px; padding-right: 70px; }
+    .topline { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 5px solid #171717; padding-top: 0; }
+    .kicker { color: #2563EB; font-family: Arial, sans-serif; font-size: 15px; font-weight: 900; letter-spacing: 2px; padding-top: 7px; text-transform: uppercase; }
+    h1 { font-family: Arial, sans-serif; font-size: 48px; font-weight: 900; letter-spacing: -2px; line-height: 1; padding-top: 0; text-transform: uppercase; }
+    .stage { display: grid; grid-template-columns: 33% 67%; gap: 42px; padding-top: 34px; }
+    .statement { background: #2563EB; color: #FAFAFA; min-height: 455px; padding-top: 37px; padding-left: 30px; padding-right: 30px; display: flex; flex-direction: column; justify-content: space-between; }
+    .statement h2 { font-family: Arial, sans-serif; font-size: 49px; font-weight: 900; letter-spacing: -2px; line-height: 0.93; text-transform: uppercase; }
+    .statement p { font-family: Arial, sans-serif; font-size: 19px; font-weight: 500; line-height: 1.33; }
+    .compare { min-height: 455px; }
+    .head, .row { display: grid; grid-template-columns: 1.1fr 1.45fr .65fr; column-gap: 16px; }
+    .head { color: #2563EB; font-family: Arial, sans-serif; font-size: 13px; font-weight: 900; letter-spacing: 1.5px; padding-top: 10px; padding-bottom: 12px; text-transform: uppercase; }
+    .row { border-top: 2px solid #CFCFCF; min-height: 78px; align-items: center; }
+    .name { font-family: Arial, sans-serif; font-size: 18px; font-weight: 900; line-height: 1.12; }
+    .example { color: #404040; font-family: Arial, sans-serif; font-size: 16px; font-weight: 500; line-height: 1.28; }
+    .ownership { font-family: Arial, sans-serif; font-size: 15px; font-weight: 800; line-height: 1.2; }
+    .yes { color: #2563EB; }
+    .note { color: #404040; font-family: Arial, sans-serif; font-size: 17px; font-weight: 500; line-height: 1.35; padding-top: 21px; }
+  </style>
+</head>
+<body>
+  <div class="slide-container">
+    <header class="topline">
+      <div class="kicker">02 / Memahami Alamat</div>
+      <h1>Gratis ≠ Milik Sekolah</h1>
+    </header>
+    <main class="stage">
+      <section class="statement">
+        <h2>Alamat<br />gratis</h2>
+        <p>Cocok untuk mulai memakai aplikasi dengan cepat. Namun alamat tersebut mengikuti platform penyedianya.</p>
+      </section>
+      <section class="compare">
+        <div class="head"><div>Jenis alamat</div><div>Contoh</div><div>Milik sekolah?</div></div>
+        <div class="row"><div class="name">Subdomain platform</div><div class="example">nama-aplikasi.manus.space</div><div class="ownership">Tidak</div></div>
+        <div class="row"><div class="name">Subdomain Vercel</div><div class="example">nama-proyek.vercel.app</div><div class="ownership">Tidak</div></div>
+        <div class="row"><div class="name">Subdomain Render</div><div class="example">nama-layanan.onrender.com</div><div class="ownership">Tidak</div></div>
+        <div class="row"><div class="name">Domain sekolah</div><div class="example">sditdarululum.sch.id</div><div class="ownership yes">Ya</div></div>
+        <p class="note">Domain sendiri perlu dibeli dan diperpanjang, tetapi memberi identitas sekolah yang lebih mudah diingat dan dapat dipindahkan.</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

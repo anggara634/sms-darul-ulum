@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    .slide-container { width: 1280px; min-height: 720px; background: #FAFAFA; color: #171717; display: grid; grid-template-columns: 34% 66%; }
+    .left { background: #171717; color: #FAFAFA; display: flex; flex-direction: column; justify-content: space-between; padding-top: 54px; padding-left: 46px; padding-right: 42px; }
+    .eyebrow { color: #79A4FF; font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 900; letter-spacing: 2px; line-height: 1.3; text-transform: uppercase; }
+    .left h1 { font-family: Arial, Helvetica, sans-serif; font-size: 54px; font-weight: 900; letter-spacing: -2.5px; line-height: 0.92; text-transform: uppercase; }
+    .left .statement { border-top: 5px solid #2563EB; font-family: Arial, Helvetica, sans-serif; font-size: 18px; font-weight: 500; line-height: 1.36; padding-top: 17px; }
+    .left .statement strong { font-weight: 900; }
+    .right { display: flex; flex-direction: column; padding-top: 51px; padding-left: 58px; padding-right: 70px; }
+    .right-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 5px solid #171717; min-height: 96px; }
+    .right-head h2 { font-family: Arial, Helvetica, sans-serif; font-size: 42px; font-weight: 900; letter-spacing: -1.8px; line-height: 0.96; text-transform: uppercase; }
+    .mark { background: #2563EB; color: #FAFAFA; font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 900; letter-spacing: 1.8px; margin-left: 20px; padding-top: 10px; padding-left: 12px; padding-right: 12px; padding-bottom: 10px; text-transform: uppercase; white-space: nowrap; }
+    .facts { padding-top: 20px; }
+    .fact { display: grid; grid-template-columns: 92px 1fr; column-gap: 20px; border-top: 2px solid #CCCCCC; min-height: 116px; align-items: center; }
+    .fact:first-child { border-top: 0; }
+    .number { color: #2563EB; font-family: Arial, Helvetica, sans-serif; font-size: 45px; font-weight: 900; letter-spacing: -2px; line-height: 1; }
+    .fact-title { font-family: Arial, Helvetica, sans-serif; font-size: 22px; font-weight: 900; letter-spacing: -0.5px; line-height: 1.05; text-transform: uppercase; }
+    .fact-copy { color: #404040; font-family: Arial, Helvetica, sans-serif; font-size: 16.5px; font-weight: 500; line-height: 1.32; padding-top: 7px; }
+    .decision { background: #2563EB; color: #FAFAFA; margin-top: 22px; min-height: 103px; display: flex; align-items: center; padding-top: 17px; padding-left: 22px; padding-right: 22px; }
+    .decision-label { font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 900; letter-spacing: 1.8px; line-height: 1.2; max-width: 150px; text-transform: uppercase; }
+    .decision-copy { font-family: Arial, Helvetica, sans-serif; font-size: 17px; font-weight: 500; line-height: 1.32; margin-left: 23px; }
+    .decision-copy strong { font-weight: 900; }
+    .source { color: #777777; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .2px; padding-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="slide-container">
+    <section class="left">
+      <div class="eyebrow">08 / Alternatif</div>
+      <h1>Vercel<br />bukan<br />pilihan<br />pertama.</h1>
+      <p class="statement"><strong>Vercel sangat baik untuk pola serverless.</strong> Namun aplikasi sekolah saat ini perlu disesuaikan terlebih dahulu sebelum dipindahkan ke sana.</p>
+    </section>
+    <main class="right">
+      <header class="right-head">
+        <h2>Vercel: Arsitektur<br />Serverless</h2>
+        <div class="mark">Bukan migrasi instan</div>
+      </header>
+      <section class="facts">
+        <article class="fact">
+          <div class="number">01</div>
+          <div>
+            <div class="fact-title">Alamat sementara</div>
+            <p class="fact-copy">Setiap deployment menerima alamat <strong>vercel.app</strong> yang dapat dibagikan untuk mengakses proyek.[1]</p>
+          </div>
+        </article>
+        <article class="fact">
+          <div class="number">02</div>
+          <div>
+            <div class="fact-title">Domain sendiri</div>
+            <p class="fact-copy">Domain ditambahkan dari <strong>Project → Settings → Domains</strong>. Domain utama memakai A record, sedangkan subdomain menggunakan CNAME sesuai petunjuk Vercel.[1]</p>
+          </div>
+        </article>
+        <article class="fact">
+          <div class="number">03</div>
+          <div>
+            <div class="fact-title">Express perlu adaptasi</div>
+            <p class="fact-copy">Di Vercel, Express berjalan sebagai Function. Rute, secret, cookie, callback OAuth, dan data perlu diuji ulang untuk pola serverless.[2]</p>
+          </div>
+        </article>
+      </section>
+      <section class="decision">
+        <div class="decision-label">Keputusan<br />untuk sekolah</div>
+        <div class="decision-copy"><strong>Pilih Render lebih dahulu</strong> bila sekolah benar-benar akan migrasi. Pertimbangkan Vercel setelah tersedia pendamping teknis yang memahami serverless.</div>
+      </section>
+      <div class="source">[1] Vercel Docs — Adding &amp; Configuring a Custom Domain &nbsp;&nbsp; [2] Vercel Docs — Express on Vercel</div>
+    </main>
+  </div>
+</body>
+</html>

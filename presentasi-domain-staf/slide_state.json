@@ -1,0 +1,122 @@
+{
+  "project_info": {
+    "title": "Panduan Alamat Web Sekolah",
+    "created": 1787047047.519,
+    "last_updated": 1787047233.06,
+    "total_slides": 10
+  },
+  "slides": [
+    {
+      "id": "cover",
+      "state": "edited",
+      "pageNum": 1
+    },
+    {
+      "id": "status_saat_ini",
+      "state": "edited",
+      "pageNum": 2
+    },
+    {
+      "id": "memahami_alamat",
+      "state": "edited",
+      "pageNum": 3
+    },
+    {
+      "id": "rekomendasi",
+      "state": "edited",
+      "pageNum": 4
+    },
+    {
+      "id": "mengapa_render",
+      "state": "edited",
+      "pageNum": 5
+    },
+    {
+      "id": "persiapan_render",
+      "state": "edited",
+      "pageNum": 6
+    },
+    {
+      "id": "langkah_render",
+      "state": "edited",
+      "pageNum": 7
+    },
+    {
+      "id": "hubungkan_domain",
+      "state": "edited",
+      "pageNum": 8
+    },
+    {
+      "id": "vercel",
+      "state": "edited",
+      "pageNum": 9
+    },
+    {
+      "id": "keputusan",
+      "state": "edited",
+      "pageNum": 10
+    }
+  ],
+  "outline": [
+    {
+      "id": "cover",
+      "title": "Panduan Alamat Web Sekolah",
+      "summary": "Sampul presentasi tentang subdomain gratis, domain sendiri, Vercel, dan Render untuk SDIT Tahfidzhul Qur'an Darul Ulum.",
+      "image_plan": "Use a suitable image if needed"
+    },
+    {
+      "id": "status_saat_ini",
+      "title": "Aplikasi Sudah Dapat Diakses",
+      "summary": "Menegaskan bahwa aplikasi sudah hidup pada alamat Manus dan direkomendasikan sebagai pilihan utama saat ini.",
+      "image_plan": "Use a suitable image if needed"
+    },
+    {
+      "id": "memahami_alamat",
+      "title": "Subdomain Gratis Bukan Domain Milik Sekolah",
+      "summary": "Membedakan subdomain platform gratis dan domain sekolah sendiri dengan contoh yang mudah dikenali.",
+      "image_plan": "Use a suitable image if needed"
+    },
+    {
+      "id": "rekomendasi",
+      "title": "Pilihan Paling Aman Saat Ini",
+      "summary": "Membandingkan tetap menggunakan Manus, memakai domain sendiri, migrasi Render, dan Vercel secara singkat.",
+      "image_plan": "Use a suitable image if needed"
+    },
+    {
+      "id": "mengapa_render",
+      "title": "Mengapa Render Lebih Sesuai untuk Migrasi",
+      "summary": "Menerangkan kecocokan Render Web Service dengan aplikasi React/Vite + Express + tRPC saat ini.",
+      "image_plan": "Use a suitable image if needed"
+    },
+    {
+      "id": "persiapan_render",
+      "title": "Siapkan Empat Hal Sebelum Render",
+      "summary": "Menjelaskan prasyarat kode, basis data, autentikasi, penyimpanan, dan secret sebelum migrasi.",
+      "image_plan": "Use a suitable image if needed"
+    },
+    {
+      "id": "langkah_render",
+      "title": "Langkah Ringkas Menggunakan Render",
+      "summary": "Memberikan urutan kerja Render dari ekspor GitHub hingga uji alamat onrender.com.",
+      "image_plan": "Use a suitable image if needed"
+    },
+    {
+      "id": "hubungkan_domain",
+      "title": "Hubungkan Domain Sekolah di Render",
+      "summary": "Menjelaskan langkah pengaturan Custom Domain, DNS, dan verifikasi HTTPS pada Render.",
+      "image_plan": "Use a suitable image if needed"
+    },
+    {
+      "id": "vercel",
+      "title": "Vercel: Pilihan untuk Arsitektur Serverless",
+      "summary": "Menerangkan URL vercel.app, menu domain, serta alasan aplikasi saat ini memerlukan adaptasi lebih lanjut.",
+      "image_plan": "Use a suitable image if needed"
+    },
+    {
+      "id": "keputusan",
+      "title": "Prosedur Keputusan untuk Staf",
+      "summary": "Menutup dengan panduan keputusan praktis berdasarkan kondisi domain sekolah dan kesiapan migrasi.",
+      "image_plan": "Use a suitable image if needed"
+    }
+  ]
+}

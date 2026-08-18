@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    .slide-container { width: 1280px; min-height: 720px; background: #FAFAFA; color: #171717; padding-top: 48px; padding-left: 70px; padding-right: 70px; }
+    .header { display: grid; grid-template-columns: 170px 1fr; gap: 28px; align-items: end; border-bottom: 5px solid #171717; }
+    .index { color: #2563EB; font-family: Arial, sans-serif; font-size: 15px; font-weight: 900; letter-spacing: 2px; line-height: 1.25; padding-top: 10px; text-transform: uppercase; }
+    h1 { font-family: Arial, sans-serif; font-size: 48px; font-weight: 900; letter-spacing: -2px; line-height: 0.98; text-transform: uppercase; }
+    .content { display: grid; grid-template-columns: 32% 68%; gap: 42px; padding-top: 35px; }
+    .intro { background: #2563EB; color: #FAFAFA; min-height: 430px; padding-top: 31px; padding-left: 29px; padding-right: 29px; display: flex; flex-direction: column; justify-content: space-between; }
+    .intro-label { font-family: Arial, sans-serif; font-size: 14px; font-weight: 900; letter-spacing: 1.8px; text-transform: uppercase; }
+    .intro-title { font-family: Arial, sans-serif; font-size: 38px; font-weight: 900; letter-spacing: -1.5px; line-height: 0.98; text-transform: uppercase; }
+    .intro-copy { font-family: Arial, sans-serif; font-size: 18px; font-weight: 500; line-height: 1.34; }
+    .steps { min-height: 430px; }
+    .step { display: grid; grid-template-columns: 82px 1fr; gap: 20px; min-height: 92px; border-top: 2px solid #CFCFCF; align-items: center; }
+    .step:last-child { border-bottom: 2px solid #CFCFCF; }
+    .number { align-self: stretch; background: #171717; color: #FAFAFA; display: flex; align-items: center; justify-content: center; font-family: Arial, sans-serif; font-size: 25px; font-weight: 900; }
+    .step:nth-child(2) .number, .step:nth-child(4) .number { background: #2563EB; }
+    .step-title { font-family: Arial, sans-serif; font-size: 20px; font-weight: 900; line-height: 1.12; }
+    .step-copy { color: #404040; font-family: Arial, sans-serif; font-size: 16px; font-weight: 500; line-height: 1.27; padding-top: 5px; }
+    .caution { border-top: 4px solid #2563EB; color: #404040; font-family: Arial, sans-serif; font-size: 16px; font-weight: 500; line-height: 1.35; margin-top: 29px; padding-top: 13px; }
+    .caution strong { color: #171717; font-weight: 900; }
+    .source { color: #777777; font-family: Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .3px; margin-top: 9px; }
+  </style>
+</head>
+<body>
+  <div class="slide-container">
+    <header class="header">
+      <div class="index">07 / DOMAIN<br />DI RENDER</div>
+      <h1>Hubungkan Domain<br />Sekolah di Render</h1>
+    </header>
+    <main class="content">
+      <section class="intro">
+        <div class="intro-label">Prinsip utama</div>
+        <div class="intro-title">Tambah<br />→ atur DNS<br />→ verifikasi</div>
+        <p class="intro-copy">Salin nilai DNS yang diminta Render. Jangan menebak atau memakai nilai dari panduan lama.</p>
+      </section>
+      <section class="steps">
+        <div class="step">
+          <div class="number">1</div>
+          <div><div class="step-title">Tambahkan nama domain</div><div class="step-copy">Di layanan Render, buka <strong>Settings → Custom Domains → Add Custom Domain</strong>, lalu masukkan alamat sekolah.</div></div>
+        </div>
+        <div class="step">
+          <div class="number">2</div>
+          <div><div class="step-title">Atur DNS pada penyedia domain</div><div class="step-copy">Masuk ke panel tempat domain dibeli. Buat atau ubah record sesuai petunjuk Render; hapus record AAAA saat konfigurasi Render bila ada.</div></div>
+        </div>
+        <div class="step">
+          <div class="number">3</div>
+          <div><div class="step-title">Kembali dan tekan Verify</div><div class="step-copy">Render memeriksa perubahan DNS. Jika belum berhasil, tunggu beberapa saat agar perubahan tersebar di internet.</div></div>
+        </div>
+        <div class="step">
+          <div class="number">4</div>
+          <div><div class="step-title">Uji alamat HTTPS</div><div class="step-copy">Setelah terverifikasi, buka alamat baru dari HP dan laptop. Render menerbitkan TLS/HTTPS secara otomatis.</div></div>
+        </div>
+      </section>
+    </main>
+    <aside class="caution"><strong>Catatan kehati-hatian:</strong> jangan mengubah record yang dipakai email sekolah tanpa pengecekan administrator domain.</aside>
+    <div class="source">Sumber: Render Docs — Custom Domains, render.com/docs/custom-domains</div>
+  </div>
+</body>
+</html>

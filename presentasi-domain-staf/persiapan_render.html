@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    .slide-container { width: 1280px; min-height: 720px; background: #FAFAFA; color: #171717; display: flex; flex-direction: column; }
+    .header { display: grid; grid-template-columns: 205px 1fr; column-gap: 34px; padding-top: 47px; padding-left: 70px; padding-right: 70px; }
+    .section-mark { color: #2563EB; font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 900; letter-spacing: 2px; line-height: 1.35; padding-top: 10px; text-transform: uppercase; }
+    h1 { font-family: Arial, Helvetica, sans-serif; font-size: 50px; font-weight: 900; letter-spacing: -2.3px; line-height: 0.96; text-transform: uppercase; }
+    .rule { height: 5px; background: #171717; margin-top: 25px; margin-left: 70px; margin-right: 70px; }
+    .content { display: grid; grid-template-columns: 31% 69%; column-gap: 37px; flex: 1; padding-top: 32px; padding-left: 70px; padding-right: 70px; }
+    .intro { background: #2563EB; color: #FAFAFA; min-height: 390px; display: flex; flex-direction: column; justify-content: space-between; padding-top: 31px; padding-left: 28px; padding-right: 28px; }
+    .intro-number { font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
+    .intro h2 { font-family: Arial, Helvetica, sans-serif; font-size: 42px; font-weight: 900; letter-spacing: -1.8px; line-height: 0.95; text-transform: uppercase; }
+    .intro p { font-family: Arial, Helvetica, sans-serif; font-size: 18px; font-weight: 500; line-height: 1.32; }
+    .matrix { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; column-gap: 24px; row-gap: 0; min-height: 390px; }
+    .item { border-top: 4px solid #171717; padding-top: 19px; padding-right: 14px; }
+    .item:nth-child(3), .item:nth-child(4) { border-bottom: 2px solid #CFCFCF; }
+    .num { color: #2563EB; font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
+    .item h3 { font-family: Arial, Helvetica, sans-serif; font-size: 27px; font-weight: 900; letter-spacing: -1px; line-height: 1.02; padding-top: 9px; text-transform: uppercase; }
+    .item p { color: #404040; font-family: Arial, Helvetica, sans-serif; font-size: 17px; font-weight: 500; line-height: 1.32; padding-top: 10px; }
+    .warning { display: grid; grid-template-columns: 190px 1fr; column-gap: 25px; background: #171717; color: #FAFAFA; margin-top: 26px; margin-left: 70px; margin-right: 70px; min-height: 72px; padding-top: 17px; padding-left: 23px; padding-right: 23px; }
+    .warning-label { color: #79A4FF; font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 900; letter-spacing: 1.8px; line-height: 1.25; text-transform: uppercase; }
+    .warning-copy { font-family: Arial, Helvetica, sans-serif; font-size: 17px; font-weight: 500; line-height: 1.28; }
+  </style>
+</head>
+<body>
+  <div class="slide-container">
+    <header class="header">
+      <div class="section-mark">05 / Persiapan</div>
+      <h1>Siapkan Empat Hal<br />Sebelum Render</h1>
+    </header>
+    <div class="rule"></div>
+    <main class="content">
+      <section class="intro">
+        <div class="intro-number">Bukan sekali klik</div>
+        <h2>Migrasi<br />perlu<br />kesiapan</h2>
+        <p>Hosting baru tidak otomatis membawa data, akun, maupun dokumen sekolah.</p>
+      </section>
+      <section class="matrix" aria-label="Empat persiapan utama">
+        <article class="item">
+          <div class="num">01</div>
+          <h3>Kode</h3>
+          <p>Repositori GitHub privat dari aplikasi sekolah.</p>
+        </article>
+        <article class="item">
+          <div class="num">02</div>
+          <h3>Basis Data</h3>
+          <p>MySQL atau PostgreSQL produksi, cadangan, dan migrasi skema.</p>
+        </article>
+        <article class="item">
+          <div class="num">03</div>
+          <h3>Autentikasi</h3>
+          <p>OAuth yang dikonfigurasi ulang beserta URL callback baru.</p>
+        </article>
+        <article class="item">
+          <div class="num">04</div>
+          <h3>Dokumen &amp; Secret</h3>
+          <p>Penyimpanan S3/R2 dan secret baru di dashboard Render.</p>
+        </article>
+      </section>
+    </main>
+    <footer class="warning">
+      <div class="warning-label">Sebelum diumumkan</div>
+      <div class="warning-copy">Uji login, unggah RPM, input nilai, Leger, dan Rapor. Jangan menyalin secret bawaan Manus ke GitHub atau layanan lain.</div>
+    </footer>
+  </div>
+</body>
+</html>
