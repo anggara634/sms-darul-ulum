@@ -31,6 +31,32 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
+  // Aplikasi mobile/web preview menggunakan API sekolah yang sama. Origin
+  // dibatasi pada domain Manus yang dikelola agar kredensial tidak terbuka ke situs lain.
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    let trusted = false;
+    if (origin) {
+      try {
+        const hostname = new URL(origin).hostname;
+        trusted = hostname === "localhost" || hostname.endsWith(".manus.computer") || hostname.endsWith(".manus.space");
+      } catch {
+        trusted = false;
+      }
+    }
+    if (origin && trusted) {
+      res.header("Access-Control-Allow-Origin", origin);
+      res.header("Access-Control-Allow-Credentials", "true");
+      res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.header("Vary", "Origin");
+    }
+    if (req.method === "OPTIONS") {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
