@@ -19,6 +19,8 @@ const dbMocks = vi.hoisted(() => ({
   listHomeroomTeacherHistory: vi.fn().mockResolvedValue([]),
   assertTeacherAssignment: vi.fn().mockResolvedValue({ id: 14 }),
   createLessonPlan: vi.fn().mockResolvedValue(104),
+  getTeacherProfile: vi.fn().mockResolvedValue({ id: 14, userId: 2, nip: "19880101", fullName: "Ustadz Ahmad", email: "ahmad@contoh.id", phone: "081234567890", address: "Sukamaju", isActive: true }),
+  updateTeacherProfile: vi.fn().mockResolvedValue({ id: 14, userId: 2, nip: "19880101", fullName: "Ustadz Ahmad", email: "baru@contoh.id", phone: "0899999999", address: "Alamat Baru", isActive: true }),
   getCombinedLedger: vi.fn().mockResolvedValue({
     classId: 3,
     subjectColumns: [{ id: 2, name: "Matematika" }],
@@ -43,6 +45,19 @@ function context(role: "admin" | "teacher"): TrpcContext {
 }
 
 describe("school module router contracts", () => {
+  it("mengembalikan profil guru yang terikat pada akun masuk", async () => {
+    const profile = await appRouter.createCaller(context("teacher")).profile.get();
+    expect(profile).toMatchObject({ id: 14, userId: 2, nip: "19880101", fullName: "Ustadz Ahmad" });
+    expect(dbMocks.getTeacherProfile).toHaveBeenCalledWith(2);
+  });
+
+  it("memperbarui hanya informasi kontak milik guru yang sedang masuk", async () => {
+    const profile = await appRouter.createCaller(context("teacher")).profile.update({ email: "baru@contoh.id", phone: "0899999999", address: "Alamat Baru" });
+    expect(profile).toMatchObject({ email: "baru@contoh.id", phone: "0899999999", address: "Alamat Baru" });
+    expect(dbMocks.updateTeacherProfile).toHaveBeenCalledWith(2, { email: "baru@contoh.id", phone: "0899999999", address: "Alamat Baru" });
+    expect(dbMocks.createActivity).toHaveBeenCalledWith(2, "Profil", "update", expect.any(String), 14);
+  });
+
   it("menerima lampiran administrasi yang valid dan menyimpan metadatanya", async () => {
     const result = await appRouter.createCaller(context("admin")).documents.upload({
       module: "students", title: "Surat Keterangan Siswa", file: { fileName: "surat.pdf", contentType: "application/pdf", base64: "cGRm" },

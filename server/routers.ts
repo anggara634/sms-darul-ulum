@@ -67,6 +67,24 @@ export const appRouter = router({
     overview: protectedProcedure.query(({ ctx }) => db.getDashboardOverview(ctx.user)),
   }),
 
+  profile: router({
+    get: protectedProcedure.query(async ({ ctx }) => {
+      const profile = await db.getTeacherProfile(ctx.user.id);
+      if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profil guru belum terhubung dengan akun ini." });
+      return profile;
+    }),
+    update: protectedProcedure.input(z.object({
+      email: z.string().email().max(320).nullable().optional(),
+      phone: z.string().max(30).nullable().optional(),
+      address: z.string().max(2000).nullable().optional(),
+    })).mutation(async ({ ctx, input }) => {
+      const profile = await db.updateTeacherProfile(ctx.user.id, input);
+      if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Profil guru belum terhubung dengan akun ini." });
+      await db.createActivity(ctx.user.id, "Profil", "update", "Memperbarui informasi kontak pribadi guru.", profile.id);
+      return profile;
+    }),
+  }),
+
   reference: router({
     years: protectedProcedure.query(() => db.listAcademicYears()),
     subjects: protectedProcedure.query(() => db.listSubjects()),
@@ -91,6 +109,7 @@ export const appRouter = router({
     create: adminProcedure
       .input(z.object({
         nis: z.string().min(2).max(40),
+        nik: z.string().min(8).max(32).nullable().optional(),
         fullName: z.string().min(2).max(180),
         gender: z.enum(["male", "female"]),
         placeOfBirth: z.string().max(100).nullable().optional(),
@@ -112,7 +131,7 @@ export const appRouter = router({
       }),
     update: adminProcedure
       .input(z.object({ id: z.number().int().positive(), data: z.object({
-        nis: z.string().min(2).max(40).optional(), fullName: z.string().min(2).max(180).optional(),
+        nis: z.string().min(2).max(40).optional(), nik: z.string().min(8).max(32).nullable().optional(), fullName: z.string().min(2).max(180).optional(),
         gender: z.enum(["male", "female"]).optional(), placeOfBirth: z.string().max(100).nullable().optional(),
         dateOfBirth: dateSchema.optional(), classId: z.number().int().positive().nullable().optional(),
         guardianName: z.string().min(2).max(180).optional(), guardianRelation: z.string().max(60).nullable().optional(),

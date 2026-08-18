@@ -111,3 +111,10 @@
 - [x] Memastikan otorisasi server tetap melindungi data dan tindakan administratif peran Guru.
 - [x] Menambahkan regresi dan memverifikasi tampilan pencarian serta akses Guru.
 - [x] Menyimpan checkpoint pencarian serta akses Guru.
+- [x] Meninjau alur data siswa, konteks tahun ajaran, profil pengguna, dan akun Administrator yang akan diperbarui.
+- [x] Menambahkan pencarian siswa berdasarkan NIS atau NIK pada halaman Data Siswa.
+- [x] Menambahkan filter tahun ajaran global di sidebar dan menghubungkannya dengan halaman operasional yang relevan.
+- [x] Membuat halaman profil pribadi untuk tiap Guru serta memperbarui navigasinya.
+- [ ] Menetapkan akun ramadhanii2468@gmail.com sebagai Administrator apabila akunnya terdaftar.
+- [x] Menambahkan regresi dan memverifikasi tampilan pembaruan pencarian, tahun ajaran, serta profil.
+- [ ] Menyimpan checkpoint pembaruan pencarian, tahun ajaran, serta profil.

@@ -1,4 +1,4 @@
-export type SidebarSection = "dashboard" | "students" | "classes" | "teachers" | "lessonPlans" | "academicGrades" | "ledger" | "reports" | "tahfidz";
+export type SidebarSection = "dashboard" | "students" | "classes" | "teachers" | "lessonPlans" | "academicGrades" | "ledger" | "reports" | "tahfidz" | "profile";
 
 export function canAccessSidebar(role: "admin" | "teacher" | undefined, section: SidebarSection) {
   if (role === "admin") return true;

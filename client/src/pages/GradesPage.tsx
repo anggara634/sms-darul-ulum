@@ -5,6 +5,8 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { useMemo, useState, type FormEvent } from "react";
 import { ModuleActions, ModuleDocumentPanel } from "@/components/ModuleOperations";
+import { useAcademicYear } from "@/contexts/AcademicYearContext";
+import { prioritizeAcademicYear } from "@shared/academicYearSelection";
 
 type GradeRow = { id:number; studentId:number; studentName:string; nis:string; classId:number; className:string; teacherId:number; teacherName:string; subjectId:number; subjectName:string; academicYearId:number; semester:"ganjil"|"genap"; assessmentType:"tugas"|"ulangan"|"uts"|"uas"|"proyek"|"praktik"|"lainnya"; componentName:string; score:string; assessmentDate:Date; notes:string|null };
 const day = (value?: Date) => value ? new Date(value).toISOString().slice(0, 10) : "";
@@ -17,7 +19,9 @@ export default function GradesPage() {
   const { data: students } = trpc.students.list.useQuery();
   const { data: classes } = trpc.reference.classes.useQuery();
   const { data: subjects } = trpc.reference.subjects.useQuery();
-  const { data: years } = trpc.reference.years.useQuery();
+  const { academicYearId: globalAcademicYearId } = useAcademicYear();
+  const { data: rawYears } = trpc.reference.years.useQuery();
+  const years = useMemo(() => prioritizeAcademicYear(rawYears, globalAcademicYearId), [globalAcademicYearId, rawYears]);
   const { data: teachers } = trpc.reference.teachers.useQuery();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<GradeRow | null>(null);

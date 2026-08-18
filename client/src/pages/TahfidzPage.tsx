@@ -5,6 +5,8 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { useMemo, useState, type FormEvent } from "react";
 import { ModuleActions, ModuleDocumentPanel } from "@/components/ModuleOperations";
+import { useAcademicYear } from "@/contexts/AcademicYearContext";
+import { prioritizeAcademicYear } from "@shared/academicYearSelection";
 
 type Predicate = "mumtaz" | "jayyid_jiddan" | "jayyid" | "perlu_bimbingan";
 type TahfidzRow = { id:number; studentId:number; studentName:string; nis:string; classId:number; className:string; teacherId:number; teacherName:string; academicYearId:number; semester:"ganjil"|"genap"; surah:string; ayatRange:string; ayatCount:number; juz:number; kelancaran:string; fluencyPredicate:Predicate; notes:string|null; evaluatedAt:Date };
@@ -19,7 +21,9 @@ export default function TahfidzPage() {
   const { data: students } = trpc.students.list.useQuery();
   const { data: classes } = trpc.reference.classes.useQuery();
   const { data: teachers } = trpc.reference.teachers.useQuery();
-  const { data: years } = trpc.reference.years.useQuery();
+  const { academicYearId: globalAcademicYearId } = useAcademicYear();
+  const { data: rawYears } = trpc.reference.years.useQuery();
+  const years = useMemo(() => prioritizeAcademicYear(rawYears, globalAcademicYearId), [globalAcademicYearId, rawYears]);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<TahfidzRow | null>(null);
   const [selectedClassId, setSelectedClassId] = useState<number | "">("");

@@ -12,8 +12,10 @@ import StudentReportPage from "@/pages/StudentReportPage";
 import StudentsPage from "@/pages/StudentsPage";
 import TahfidzPage from "@/pages/TahfidzPage";
 import TeachersPage from "@/pages/TeachersPage";
+import TeacherProfilePage from "@/pages/TeacherProfilePage";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { AcademicYearProvider } from "./contexts/AcademicYearContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
 function Shell({ children }: { children: React.ReactNode }) { return <DashboardLayout>{children}</DashboardLayout>; }
@@ -30,9 +32,10 @@ function Router() {
     <Route path="/leger">{() => <Shell><LedgerPage /></Shell>}</Route>
     <Route path="/rapor">{() => <Shell><StudentReportPage /></Shell>}</Route>
     <Route path="/nilai-tahfidz">{() => <Shell><TahfidzPage /></Shell>}</Route>
+    <Route path="/profil">{() => <Shell><TeacherProfilePage /></Shell>}</Route>
     <Route path="/404" component={NotFound} />
     <Route component={NotFound} />
   </Switch>;
 }
 
-export default function App() { return <ErrorBoundary><ThemeProvider defaultTheme="light"><TooltipProvider><Toaster /><Router /></TooltipProvider></ThemeProvider></ErrorBoundary>; }
+export default function App() { return <ErrorBoundary><ThemeProvider defaultTheme="light"><AcademicYearProvider><TooltipProvider><Toaster /><Router /></TooltipProvider></AcademicYearProvider></ThemeProvider></ErrorBoundary>; }

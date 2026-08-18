@@ -56,4 +56,9 @@ describe("school access control", () => {
       evaluatedAt: "2026-08-17",
     })).rejects.toMatchObject<Partial<TRPCError>>({ code: "BAD_REQUEST" });
   });
+
+  it("menolak alamat email tidak valid pada pembaruan profil pribadi", async () => {
+    const caller = appRouter.createCaller(createTeacherContext());
+    await expect(caller.profile.update({ email: "alamat-tidak-valid" })).rejects.toMatchObject<Partial<TRPCError>>({ code: "BAD_REQUEST" });
+  });
 });

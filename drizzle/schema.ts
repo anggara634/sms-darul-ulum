@@ -152,6 +152,7 @@ export const students = mysqlTable(
   {
     id: int("id").autoincrement().primaryKey(),
     nis: varchar("nis", { length: 40 }).notNull().unique(),
+    nik: varchar("nik", { length: 32 }).unique(),
     fullName: varchar("fullName", { length: 180 }).notNull(),
     gender: mysqlEnum("gender", ["male", "female"]).notNull(),
     placeOfBirth: varchar("placeOfBirth", { length: 100 }),
@@ -166,7 +167,7 @@ export const students = mysqlTable(
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },
-  table => [index("students_class_idx").on(table.classId), index("students_status_idx").on(table.enrollmentStatus)],
+  table => [index("students_class_idx").on(table.classId), index("students_status_idx").on(table.enrollmentStatus), index("students_nik_idx").on(table.nik)],
 );
 
 /** Dokumen Rencana Pelaksanaan Pembelajaran yang ditulis guru untuk kelas dan semester tertentu. */

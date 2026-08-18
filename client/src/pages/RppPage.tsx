@@ -4,6 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ModuleActions } from "@/components/ModuleOperations";
+import { useAcademicYear } from "@/contexts/AcademicYearContext";
 
 type RpmRow = { id: number; title: string; teacherId: number; teacherName: string; subjectId: number; subjectName: string; classId: number; className: string; academicYearId: number; academicYearName: string; semester: "ganjil" | "genap"; learningObjectives: string; content: string | null; mindfulElement: string | null; meaningfulElement: string | null; joyfulElement: string | null; documentUrl: string | null; status: "draft" | "published"; updatedAt: Date };
 type RpmDocument = { fileName: string; contentType: "application/pdf" | "application/msword" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"; base64: string };
@@ -28,6 +29,7 @@ export default function RppPage() {
   const { data: teachers } = trpc.reference.teachers.useQuery();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<RpmRow | null>(null);
+  const { academicYearId: globalAcademicYearId } = useAcademicYear();
 
   const create = trpc.lessonPlans.create.useMutation({
     onSuccess: () => { utils.lessonPlans.list.invalidate(); toast.success("RPM disimpan."); setOpen(false); },
@@ -75,7 +77,7 @@ export default function RppPage() {
         {admin && <Field label="Guru penulis"><select required name="teacherId" defaultValue={editing?.teacherId || ""} className={inputClass}><option value="" disabled>Pilih guru</option>{teachers?.map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.fullName}</option>)}</select></Field>}
         <Field label="Mata pelajaran"><select required name="subjectId" defaultValue={editing?.subjectId || ""} className={inputClass}><option value="" disabled>Pilih mata pelajaran</option>{subjects?.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></Field>
         <Field label="Kelas"><select required name="classId" defaultValue={editing?.classId || ""} className={inputClass}><option value="" disabled>Pilih kelas</option>{classes?.map(schoolClass => <option key={schoolClass.id} value={schoolClass.id}>{schoolClass.name}</option>)}</select></Field>
-        <Field label="Tahun ajaran"><select required name="academicYearId" defaultValue={editing?.academicYearId || years?.[0]?.id || ""} className={inputClass}><option value="" disabled>Pilih tahun ajaran</option>{years?.map(year => <option key={year.id} value={year.id}>{year.name}</option>)}</select></Field>
+        <Field label="Tahun ajaran"><select required name="academicYearId" defaultValue={editing?.academicYearId || globalAcademicYearId || years?.[0]?.id || ""} className={inputClass}><option value="" disabled>Pilih tahun ajaran</option>{years?.map(year => <option key={year.id} value={year.id}>{year.name}</option>)}</select></Field>
         <Field label="Semester"><select required name="semester" defaultValue={editing?.semester || "ganjil"} className={inputClass}><option value="ganjil">Ganjil</option><option value="genap">Genap</option></select></Field>
         <Field label="Status"><select required name="status" defaultValue={editing?.status || "draft"} className={inputClass}><option value="draft">Draft</option><option value="published">Published</option></select></Field>
         <div className="sm:col-span-2"><Field label="File Upload RPM"><input required={!editing?.documentUrl} name="documentFile" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className={`${inputClass} cursor-pointer file:mr-4 file:border-0 file:bg-[#17372F] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#FAF6ED]`} /><p className="mt-2 text-xs text-[#7D827B]">Format PDF, DOC, atau DOCX. Maksimal 5 MB.{editing?.documentUrl ? " Unggah file baru untuk mengganti dokumen saat ini." : ""}</p></Field></div>

@@ -116,6 +116,20 @@ export async function getTeacherByUserId(userId: number) {
   return result[0];
 }
 
+/** Mengambil profil guru yang terikat dengan akun masuk saat ini. */
+export async function getTeacherProfile(userId: number) {
+  return getTeacherByUserId(userId);
+}
+
+/** Membatasi pembaruan profil mandiri pada informasi kontak, bukan identitas administrasi guru. */
+export async function updateTeacherProfile(userId: number, values: Pick<typeof teachers.$inferInsert, "email" | "phone" | "address">) {
+  const db = await requireDb();
+  const teacher = await getTeacherByUserId(userId);
+  if (!teacher) return undefined;
+  await db.update(teachers).set(values).where(eq(teachers.id, teacher.id));
+  return getTeacherByUserId(userId);
+}
+
 /** Memperoleh kelas yang dapat diakses oleh guru berdasarkan penugasan eksplisitnya. */
 export async function getAssignedClassIds(user: User) {
   if (user.role === "admin") return null;
@@ -226,6 +240,7 @@ export async function listStudentsForUser(user: User) {
     .select({
       id: students.id,
       nis: students.nis,
+      nik: students.nik,
       fullName: students.fullName,
       gender: students.gender,
       placeOfBirth: students.placeOfBirth,

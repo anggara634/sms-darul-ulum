@@ -2,6 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import {
   BookOpenCheck,
+  CalendarDays,
   ChartNoAxesColumnIncreasing,
   ChevronRight,
   FileText,
@@ -11,12 +12,15 @@ import {
   Menu,
   ShieldCheck,
   TableProperties,
+  UserRound,
   UsersRound,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { canAccessSidebar, type SidebarSection } from "@shared/navigationAccess";
+import { trpc } from "@/lib/trpc";
+import { useAcademicYear } from "@/contexts/AcademicYearContext";
 
 type NavItem = { label: string; path: string; icon: typeof LayoutDashboard; section: SidebarSection };
 
@@ -30,6 +34,7 @@ const navigation: NavItem[] = [
   { label: "Leger", path: "/leger", icon: TableProperties, section: "ledger" },
   { label: "Rapor Siswa", path: "/rapor", icon: FileText, section: "reports" },
   { label: "Nilai Tahfidz", path: "/nilai-tahfidz", icon: BookOpenCheck, section: "tahfidz" },
+  { label: "Profil Saya", path: "/profil", icon: UserRound, section: "profile" },
 ];
 
 const pageTitles: Record<string, string> = Object.fromEntries(navigation.map(item => [item.path, item.label]));
@@ -38,7 +43,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { user, loading, logout } = useAuth();
   const [location, setLocation] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { data: years } = trpc.reference.years.useQuery();
+  const { academicYearId, setAcademicYearId } = useAcademicYear();
   const visibleNav = useMemo(() => navigation.filter(item => canAccessSidebar(user?.role, item.section)), [user?.role]);
+  useEffect(() => { if (!academicYearId && years?.[0]) setAcademicYearId(years[0].id); }, [academicYearId, setAcademicYearId, years]);
 
   if (loading) {
     return <div className="min-h-screen bg-[#F5F1E8] paper-grid flex items-center justify-center"><div className="h-9 w-9 rounded-full border-2 border-[#17372F] border-t-transparent animate-spin" /></div>;
@@ -81,6 +89,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           })}
         </div>
       </nav>
+      <div className="mx-3 border-t border-[#5D766C] pt-4">
+        <label htmlFor="global-academic-year" className="flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[.13em] text-[#B8C5AE]"><CalendarDays size={13} /> Tahun ajaran aktif</label>
+        <select id="global-academic-year" value={academicYearId ?? ""} onChange={event => setAcademicYearId(event.target.value ? Number(event.target.value) : null)} className="mt-2 w-full border border-[#5D766C] bg-[#21483E] px-2.5 py-2 text-xs text-[#FAF6ED] outline-none focus:border-[#E8D6A6]">
+          <option value="">Pilih tahun ajaran</option>
+          {years?.map(year => <option key={year.id} value={year.id}>{year.name}</option>)}
+        </select>
+        <p className="mt-2 text-[10px] leading-4 text-[#B8C5AE]">Menjadi pilihan awal pada formulir dan laporan.</p>
+      </div>
       <div className="m-3 border border-[#5D766C] p-3">
         <div className="flex items-center gap-3"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E8D6A6] text-xs font-bold text-[#17372F]">{displayName.charAt(0).toUpperCase()}</div><div className="min-w-0"><p className="truncate text-xs font-semibold text-white">{displayName}</p><p className="eyebrow mt-1 text-[8px] text-[#B8C5AE]">{user.role === "admin" ? "Administrator" : "Guru"}</p></div></div>
         <button onClick={logout} className="mt-3 flex w-full items-center gap-2 border-t border-[#5D766C] pt-3 text-[10px] font-medium uppercase tracking-[.13em] text-[#B8C5AE] hover:text-white"><LogOut size={13} /> Keluar</button>
