@@ -63,5 +63,5 @@
 - [x] Menambahkan halaman login Administrator dan verifikasi peran Admin setelah autentikasi.
 - [x] Menjalankan uji regresi akses Administrator, memverifikasi alur redirect sesi Admin, serta menjalankan pemeriksaan tipe dan build produksi.
 - [x] Memverifikasi tampilan responsif melalui rute login Administrator; sesi Admin yang aktif diarahkan kembali ke dashboard sebagaimana dirancang.
-- [ ] Menyimpan checkpoint login khusus Administrator.
-- [ ] Menyimpan checkpoint login khusus Administrator.
+- [x] Menyimpan checkpoint login khusus Administrator.
+- [x] Menyimpan checkpoint login khusus Administrator.
