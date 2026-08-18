@@ -1,0 +1,2 @@
+ALTER TABLE `teacher_class_assignments` MODIFY COLUMN `subjectId` int;--> statement-breakpoint
+ALTER TABLE `teacher_class_assignments` ADD `teachingRole` enum('homeroom','general','diniyah','tahfidz') DEFAULT 'general' NOT NULL;

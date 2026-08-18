@@ -27,8 +27,16 @@ import {
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { buildClassLedger } from "./gradeLogic";
+import { academicYearHorizon, buildAcademicYearRange } from "../shared/academicYears";
+import { buildHomeroomSyncPlan, executeHomeroomSync, HomeroomSyncPlan } from "../shared/homeroomSync";
+import { TeachingRole, isTeachingRoleAuthorized, teachingRoleForSubjectCategory } from "../shared/teachingRoles";
 
 let _db: ReturnType<typeof drizzle> | null = null;
+
+/** Khusus pengujian regresi: mengganti koneksi agar jalur query server dapat diuji tanpa data operasional. */
+export function setDatabaseForTesting(database: any | null) {
+  _db = database;
+}
 
 /** Membuat koneksi Drizzle secara lazy agar tooling lokal tetap dapat berjalan. */
 export async function getDb() {
@@ -100,33 +108,49 @@ export async function getAssignedClassIds(user: User) {
   return Array.from(new Set(assignments.map(assignment => assignment.classId)));
 }
 
-/** Menolak akses guru di luar kelas ajarnya, dengan opsi memeriksa mapel dan tahun ajaran. */
+/** Menolak akses guru di luar kelas ajarnya, dengan opsi memeriksa tahun ajaran. */
 export async function assertTeacherAssignment(
   user: User,
   classId: number,
   subjectId?: number,
   academicYearId?: number,
+  requiredRole?: TeachingRole,
 ) {
   if (user.role === "admin") return null;
   const teacher = await getTeacherByUserId(user.id);
   if (!teacher) throw new Error("Profil guru tidak ditemukan untuk akun ini.");
 
   const db = await requireDb();
+  let teachingRole = requiredRole;
+  if (!teachingRole && subjectId !== undefined) {
+    const subject = await db
+      .select({ category: subjects.category })
+      .from(subjects)
+      .where(eq(subjects.id, subjectId))
+      .limit(1);
+    if (!subject[0]) throw new Error("Mata pelajaran tidak ditemukan.");
+    teachingRole = teachingRoleForSubjectCategory(subject[0].category);
+  }
   const conditions = [
     eq(teacherClassAssignments.teacherId, teacher.id),
     eq(teacherClassAssignments.classId, classId),
   ];
-  if (subjectId !== undefined) conditions.push(eq(teacherClassAssignments.subjectId, subjectId));
   if (academicYearId !== undefined) conditions.push(eq(teacherClassAssignments.academicYearId, academicYearId));
-
   const assignment = await db
-    .select({ id: teacherClassAssignments.id })
+    .select({ id: teacherClassAssignments.id, teachingRole: teacherClassAssignments.teachingRole })
     .from(teacherClassAssignments)
     .where(and(...conditions))
     .limit(1);
 
-  if (!assignment[0]) throw new Error("Anda tidak memiliki penugasan pada kelas ini.");
+  assertTeachingRoleAccess(assignment[0]?.teachingRole, teachingRole);
   return teacher;
+}
+
+/** Menolak akses bila bidang tugas tersimpan tidak sama dengan modul yang diminta. */
+export function assertTeachingRoleAccess(assignedRole: TeachingRole | undefined, requiredRole?: TeachingRole) {
+  if (!assignedRole || (requiredRole && !isTeachingRoleAuthorized(assignedRole, requiredRole))) {
+    throw new Error("Anda tidak memiliki bidang tugas yang sesuai pada kelas ini.");
+  }
 }
 
 export async function createActivity(
@@ -259,6 +283,35 @@ export async function updateClass(id: number, values: Partial<typeof classes.$in
   await db.update(classes).set(values).where(eq(classes.id, id));
 }
 
+/** Menjadikan data Kelas dan penugasan bidang tugas Wali Kelas selalu konsisten. */
+export async function syncClassHomeroomTeacher(classId: number, requestedTeacherId?: number | null) {
+  const db = await requireDb();
+  await db.transaction(async tx => {
+    const classRow = await tx
+      .select({ academicYearId: classes.academicYearId, homeroomTeacherId: classes.homeroomTeacherId })
+      .from(classes)
+      .where(eq(classes.id, classId))
+      .limit(1);
+    if (!classRow[0]) throw new Error("Kelas tidak ditemukan.");
+
+    const teacherId = requestedTeacherId === undefined ? classRow[0].homeroomTeacherId : requestedTeacherId;
+    const plan = buildHomeroomSyncPlan({ classId, academicYearId: classRow[0].academicYearId, teacherId });
+    await applyHomeroomSyncPlan(tx, plan);
+  });
+}
+
+/** Menjalankan perubahan persistensi yang diperlukan untuk menjaga sinkronisasi Wali Kelas. */
+export async function applyHomeroomSyncPlan(tx: any, plan: HomeroomSyncPlan) {
+  await executeHomeroomSync({
+    clearHomeroomAssignments: () => tx.delete(teacherClassAssignments).where(and(
+      eq(teacherClassAssignments.classId, plan.classId),
+      eq(teacherClassAssignments.teachingRole, "homeroom"),
+    )),
+    addHomeroomAssignment: assignment => tx.insert(teacherClassAssignments).values(assignment),
+    setClassHomeroomTeacher: (classId, teacherId) => tx.update(classes).set({ homeroomTeacherId: teacherId }).where(eq(classes.id, classId)),
+  }, plan);
+}
+
 export async function deleteClass(id: number) {
   const db = await requireDb();
   await db.delete(classes).where(eq(classes.id, id));
@@ -323,15 +376,13 @@ export async function listTeacherClassAssignments() {
       teacherName: teachers.fullName,
       classId: teacherClassAssignments.classId,
       className: classes.name,
-      subjectId: teacherClassAssignments.subjectId,
-      subjectName: subjects.name,
+      teachingRole: teacherClassAssignments.teachingRole,
       academicYearId: teacherClassAssignments.academicYearId,
       academicYearName: academicYears.name,
     })
     .from(teacherClassAssignments)
     .innerJoin(teachers, eq(teacherClassAssignments.teacherId, teachers.id))
     .innerJoin(classes, eq(teacherClassAssignments.classId, classes.id))
-    .innerJoin(subjects, eq(teacherClassAssignments.subjectId, subjects.id))
     .innerJoin(academicYears, eq(teacherClassAssignments.academicYearId, academicYears.id))
     .orderBy(asc(teachers.fullName), asc(classes.name));
 }
@@ -343,32 +394,72 @@ export async function createTeacherClassAssignment(values: typeof teacherClassAs
 }
 
 /**
- * Menetapkan mapel dan kelas dalam satu transaksi.
- * Mapel dapat sudah ada; penugasan kelas tetap harus tersimpan atau seluruh transaksi dibatalkan.
+ * Menetapkan bidang tugas dan kelas dalam satu transaksi serta menghindari penugasan ganda.
  */
 export async function ensureTeacherTeachingAssignment(values: {
   teacherId: number;
-  subjectId: number;
   classId: number;
+  teachingRole: TeachingRole;
   academicYearId: number;
 }) {
   const db = await requireDb();
   return db.transaction(async tx => {
-    await tx
-      .insert(teacherSubjectAssignments)
-      .values({ teacherId: values.teacherId, subjectId: values.subjectId })
-      .onDuplicateKeyUpdate({ set: { teacherId: values.teacherId } });
-    const result = await tx
-      .insert(teacherClassAssignments)
-      .values(values)
-      .onDuplicateKeyUpdate({ set: { teacherId: values.teacherId } });
-    return Number(result[0].insertId);
+    const classRow = await tx
+      .select({ academicYearId: classes.academicYearId })
+      .from(classes)
+      .where(eq(classes.id, values.classId))
+      .limit(1);
+    if (!classRow[0]) throw new Error("Kelas tidak ditemukan.");
+    if (classRow[0].academicYearId !== values.academicYearId) throw new Error("Tahun ajaran penugasan harus sama dengan tahun ajaran kelas.");
+
+    if (values.teachingRole === "homeroom") {
+      await tx.delete(teacherClassAssignments).where(and(
+        eq(teacherClassAssignments.classId, values.classId),
+        eq(teacherClassAssignments.academicYearId, values.academicYearId),
+        eq(teacherClassAssignments.teachingRole, "homeroom"),
+      ));
+    }
+    const existing = await tx
+      .select({ id: teacherClassAssignments.id })
+      .from(teacherClassAssignments)
+      .where(and(
+        eq(teacherClassAssignments.teacherId, values.teacherId),
+        eq(teacherClassAssignments.classId, values.classId),
+        eq(teacherClassAssignments.teachingRole, values.teachingRole),
+        eq(teacherClassAssignments.academicYearId, values.academicYearId),
+      ))
+      .limit(1);
+    const id = existing[0]?.id ?? Number((await tx.insert(teacherClassAssignments).values(values))[0].insertId);
+    if (values.teachingRole === "homeroom") {
+      await tx.update(classes).set({ homeroomTeacherId: values.teacherId }).where(eq(classes.id, values.classId));
+    }
+    return id;
   });
 }
 
 export async function deleteTeacherClassAssignment(id: number) {
   const db = await requireDb();
-  await db.delete(teacherClassAssignments).where(eq(teacherClassAssignments.id, id));
+  await db.transaction(async tx => {
+    const assignment = await tx
+      .select({ teacherId: teacherClassAssignments.teacherId, classId: teacherClassAssignments.classId, teachingRole: teacherClassAssignments.teachingRole })
+      .from(teacherClassAssignments)
+      .where(eq(teacherClassAssignments.id, id))
+      .limit(1);
+    if (!assignment[0]) return;
+    await tx.delete(teacherClassAssignments).where(eq(teacherClassAssignments.id, id));
+    if (assignment[0].teachingRole === "homeroom") {
+      const remaining = await tx
+        .select({ id: teacherClassAssignments.id })
+        .from(teacherClassAssignments)
+        .where(and(eq(teacherClassAssignments.classId, assignment[0].classId), eq(teacherClassAssignments.teachingRole, "homeroom")))
+        .limit(1);
+      if (!remaining[0]) {
+        await tx.update(classes)
+          .set({ homeroomTeacherId: null })
+          .where(and(eq(classes.id, assignment[0].classId), eq(classes.homeroomTeacherId, assignment[0].teacherId)));
+      }
+    }
+  });
 }
 
 export async function listSubjects() {
@@ -378,6 +469,13 @@ export async function listSubjects() {
 
 export async function listAcademicYears() {
   const db = await requireDb();
+  const requiredYears = buildAcademicYearRange(academicYearHorizon());
+  const existing = await db.select({ name: academicYears.name }).from(academicYears);
+  const existingNames = new Set(existing.map(year => year.name));
+  const missingYears = requiredYears
+    .filter(year => !existingNames.has(year.name))
+    .map(year => ({ ...year, isActive: false }));
+  if (missingYears.length) await db.insert(academicYears).values(missingYears);
   return db.select().from(academicYears).orderBy(desc(academicYears.isActive), desc(academicYears.startDate));
 }
 

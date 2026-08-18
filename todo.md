@@ -79,3 +79,20 @@
 - [x] Menambahkan uji regresi untuk penolakan kombinasi siswa-kelas yang tidak sesuai pada Nilai Akademis dan Tahfidz.
 - [x] Memverifikasi pengujian, tipe, dan build setelah validasi server siswa-kelas ditambahkan.
 - [x] Menyimpan checkpoint validasi server kecocokan siswa dan kelas.
+- [x] Meninjau dampak perubahan Mata Pelajaran menjadi bidang tugas pada data penugasan guru dan akses guru.
+- [x] Menambahkan pilihan bidang tugas Wali Kelas, Guru Umum, Guru Diniyah, dan Guru Tahfidz pada penetapan ajar.
+- [x] Menyediakan daftar tahun ajaran dari 2024 hingga tahun-tahun mendatang untuk seluruh formulir terkait.
+- [x] Menyesuaikan antarmuka Guru dan menambahkan uji regresi perubahan penetapan ajar.
+- [x] Memverifikasi build dan tampilan pembaruan bidang tugas serta tahun ajaran.
+- [x] Menyimpan checkpoint pembaruan bidang tugas serta tahun ajaran.
+- [x] Menyinkronkan penetapan bidang tugas Wali Kelas dengan wali kelas operasional pada data Kelas.
+- [x] Menambahkan otorisasi server berbasis bidang tugas untuk Nilai Akademis, RPM, dan Tahfidz.
+- [x] Menambahkan regresi untuk sinkronisasi wali kelas dan pembatasan akses bidang tugas guru.
+- [x] Menyinkronkan perubahan wali kelas dari halaman Kelas ke penugasan bidang tugas Wali Kelas.
+- [x] Menambahkan regresi penetapan dan penghapusan Wali Kelas yang memeriksa pembaruan data kelas.
+- [x] Menambahkan regresi akses negatif agar Guru Umum, Diniyah, dan Tahfidz tidak dapat mengakses modul di luar bidang tugasnya.
+- [x] Menambahkan uji integrasi data untuk pembaruan dan penghapusan Wali Kelas pada Kelas serta penugasan homeroom.
+- [x] Menambahkan uji kebijakan akses berbasis bidang tugas nyata untuk Guru Umum, Diniyah, dan Tahfidz.
+- [x] Menguji fungsi server otorisasi bidang tugas dengan respons data penugasan nyata tanpa mock penolakan manual.
+- [x] Menguji efek perubahan data Wali Kelas melalui executor sinkronisasi dengan penyimpanan simulasi yang mempertahankan state.
+- [x] Menambahkan regresi assertTeacherAssignment dengan hasil query penugasan untuk izin dan penolakan bidang tugas nyata.

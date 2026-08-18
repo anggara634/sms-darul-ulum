@@ -123,6 +123,7 @@ export const appRouter = router({
     })).mutation(async ({ input, ctx }) => {
       try {
         const id = await db.createClass(input);
+        if (input.homeroomTeacherId !== undefined) await db.syncClassHomeroomTeacher(id, input.homeroomTeacherId);
         await db.createActivity(ctx.user.id, "Kelas", "create", `Menambahkan kelas ${input.name}.`, id);
         return { id };
       } catch (error) { asInternalError(error); }
@@ -133,6 +134,9 @@ export const appRouter = router({
     }) })).mutation(async ({ input, ctx }) => {
       try {
         await db.updateClass(input.id, input.data);
+        if (input.data.homeroomTeacherId !== undefined || input.data.academicYearId !== undefined) {
+          await db.syncClassHomeroomTeacher(input.id, input.data.homeroomTeacherId);
+        }
         await db.createActivity(ctx.user.id, "Kelas", "update", "Memperbarui data kelas.", input.id);
         return { success: true };
       } catch (error) { asInternalError(error); }
@@ -195,11 +199,11 @@ export const appRouter = router({
       } catch (error) { asInternalError(error); }
     }),
     assignTeaching: adminProcedure.input(z.object({
-      teacherId: z.number().int().positive(), classId: z.number().int().positive(), subjectId: z.number().int().positive(), academicYearId: z.number().int().positive(),
+      teacherId: z.number().int().positive(), classId: z.number().int().positive(), teachingRole: z.enum(["homeroom", "general", "diniyah", "tahfidz"]), academicYearId: z.number().int().positive(),
     })).mutation(async ({ input, ctx }) => {
       try {
         const id = await db.ensureTeacherTeachingAssignment(input);
-        await db.createActivity(ctx.user.id, "Guru", "assign-teaching", "Menetapkan mata pelajaran dan kelas guru.", id);
+        await db.createActivity(ctx.user.id, "Guru", "assign-teaching", "Menetapkan bidang tugas guru pada kelas.", id);
         return { id };
       } catch (error) { asInternalError(error); }
     }),
@@ -355,7 +359,7 @@ export const appRouter = router({
       kelancaran: z.number().min(0).max(100), fluencyPredicate: z.enum(["mumtaz", "jayyid_jiddan", "jayyid", "perlu_bimbingan"]), notes: z.string().nullable().optional(), evaluatedAt: dateSchema,
     })).mutation(async ({ input, ctx }) => {
       try {
-        const teacher = await db.assertTeacherAssignment(ctx.user, input.classId);
+        const teacher = await db.assertTeacherAssignment(ctx.user, input.classId, undefined, input.academicYearId, "tahfidz");
         await assertStudentClass(input.studentId, input.classId);
         const teacherId = ctx.user.role === "admin" ? input.teacherId : teacher?.id;
         if (!teacherId) throw new TRPCError({ code: "BAD_REQUEST", message: "Pilih guru penilai Tahfidz." });
@@ -373,7 +377,7 @@ export const appRouter = router({
         const current = await db.getTahfidzEvaluation(input.id);
         if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Evaluasi Tahfidz tidak ditemukan." });
         const classId = input.data.classId ?? current.classId;
-        await db.assertTeacherAssignment(ctx.user, classId);
+        await db.assertTeacherAssignment(ctx.user, classId, undefined, input.data.academicYearId ?? current.academicYearId, "tahfidz");
         await assertStudentClass(input.data.studentId ?? current.studentId, classId);
         const { kelancaran, evaluatedAt, ...rest } = input.data;
         const data = {
@@ -390,7 +394,7 @@ export const appRouter = router({
       try {
         const current = await db.getTahfidzEvaluation(input.id);
         if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Evaluasi Tahfidz tidak ditemukan." });
-        await db.assertTeacherAssignment(ctx.user, current.classId);
+        await db.assertTeacherAssignment(ctx.user, current.classId, undefined, current.academicYearId, "tahfidz");
         await db.deleteTahfidzEvaluation(input.id);
         await db.createActivity(ctx.user.id, "Nilai Tahfidz", "delete", "Menghapus evaluasi Tahfidz.", input.id);
         return { success: true };

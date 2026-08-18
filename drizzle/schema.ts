@@ -96,14 +96,15 @@ export const teacherSubjectAssignments = mysqlTable(
   table => [uniqueIndex("teacher_subject_unique").on(table.teacherId, table.subjectId)],
 );
 
-/** Penugasan eksplisit guru ke kelas dan mata pelajaran; sumber otorisasi bagi role teacher. */
+/** Penugasan eksplisit guru ke kelas dan bidang tugas; sumber otorisasi bagi role teacher. */
 export const teacherClassAssignments = mysqlTable(
   "teacher_class_assignments",
   {
     id: int("id").autoincrement().primaryKey(),
     teacherId: int("teacherId").notNull().references(() => teachers.id, { onDelete: "cascade" }),
     classId: int("classId").notNull().references(() => classes.id, { onDelete: "cascade" }),
-    subjectId: int("subjectId").notNull().references(() => subjects.id, { onDelete: "cascade" }),
+    subjectId: int("subjectId").references(() => subjects.id, { onDelete: "cascade" }),
+    teachingRole: mysqlEnum("teachingRole", ["homeroom", "general", "diniyah", "tahfidz"]).default("general").notNull(),
     academicYearId: int("academicYearId").notNull().references(() => academicYears.id, { onDelete: "cascade" }),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },

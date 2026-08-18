@@ -4,6 +4,7 @@ const dbMocks = vi.hoisted(() => ({
   createActivity: vi.fn().mockResolvedValue(undefined),
   createStudent: vi.fn().mockResolvedValue(101),
   createClass: vi.fn().mockResolvedValue(102),
+  updateClass: vi.fn().mockResolvedValue(undefined),
   createTeacher: vi.fn().mockResolvedValue(103),
   getStudentById: vi.fn().mockResolvedValue({ id: 1, classId: 1 }),
   createAcademicGrade: vi.fn().mockResolvedValue(106),
@@ -13,6 +14,7 @@ const dbMocks = vi.hoisted(() => ({
   getTahfidzEvaluation: vi.fn().mockResolvedValue({ id: 202, studentId: 82, classId: 3, academicYearId: 1 }),
   updateTahfidzEvaluation: vi.fn().mockResolvedValue(undefined),
   ensureTeacherTeachingAssignment: vi.fn().mockResolvedValue(105),
+  syncClassHomeroomTeacher: vi.fn().mockResolvedValue(undefined),
   assertTeacherAssignment: vi.fn().mockResolvedValue({ id: 14 }),
   createLessonPlan: vi.fn().mockResolvedValue(104),
   getCombinedLedger: vi.fn().mockResolvedValue({
@@ -47,22 +49,40 @@ describe("school module router contracts", () => {
 
   it("meneruskan data Kelas dan Guru melalui prosedur Admin", async () => {
     const caller = appRouter.createCaller(context("admin"));
-    await caller.classes.create({ name: "1 Abu Bakar", gradeLevel: 1, academicYearId: 1, capacity: 30 });
+    await caller.classes.create({ name: "1 Abu Bakar", gradeLevel: 1, academicYearId: 1, homeroomTeacherId: 7, capacity: 30 });
     await caller.teachers.create({ nip: "19860101", fullName: "Ustadzah Hana", isActive: true });
     expect(dbMocks.createClass).toHaveBeenCalledWith(expect.objectContaining({ name: "1 Abu Bakar" }));
+    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(102, 7);
     expect(dbMocks.createTeacher).toHaveBeenCalledWith(expect.objectContaining({ fullName: "Ustadzah Hana" }));
   });
 
-  it("menetapkan mata pelajaran dan kelas guru melalui satu prosedur atomik", async () => {
+  it("menyinkronkan wali kelas saat data Kelas diperbarui", async () => {
+    const caller = appRouter.createCaller(context("admin"));
+    await caller.classes.update({ id: 3, data: { homeroomTeacherId: 8 } });
+    await caller.classes.update({ id: 3, data: { homeroomTeacherId: null } });
+    await caller.classes.update({ id: 3, data: { academicYearId: 2 } });
+    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(3, 8);
+    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(3, null);
+    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(3, undefined);
+  });
+
+  it("menetapkan bidang tugas dan kelas guru melalui satu prosedur atomik", async () => {
     const result = await appRouter.createCaller(context("admin")).teachers.assignTeaching({
-      teacherId: 7, subjectId: 4, classId: 3, academicYearId: 1,
+      teacherId: 7, teachingRole: "diniyah", classId: 3, academicYearId: 1,
     });
     expect(result).toEqual({ id: 105 });
     expect(dbMocks.ensureTeacherTeachingAssignment).toHaveBeenCalledTimes(1);
     expect(dbMocks.ensureTeacherTeachingAssignment).toHaveBeenCalledWith({
-      teacherId: 7, subjectId: 4, classId: 3, academicYearId: 1,
+      teacherId: 7, teachingRole: "diniyah", classId: 3, academicYearId: 1,
     });
     expect(dbMocks.createActivity).toHaveBeenCalledWith(1, "Guru", "assign-teaching", expect.any(String), 105);
+  });
+
+  it("menolak bidang tugas guru di luar empat pilihan resmi", async () => {
+    const caller = appRouter.createCaller(context("admin"));
+    await expect(caller.teachers.assignTeaching({
+      teacherId: 7, teachingRole: "mapel" as "general", classId: 3, academicYearId: 1,
+    })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("menolak Nilai Akademis dan Tahfidz ketika siswa tidak berada pada kelas yang dikirimkan", async () => {
@@ -80,6 +100,36 @@ describe("school module router contracts", () => {
       ayatCount: 7, juz: 1, kelancaran: 92, fluencyPredicate: "mumtaz", evaluatedAt: "2026-08-18",
     })).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Siswa tidak terdaftar pada kelas yang dipilih." });
     expect(dbMocks.createTahfidzEvaluation).not.toHaveBeenCalled();
+  });
+
+  it("mewajibkan bidang tugas Guru Tahfidz saat menyimpan evaluasi hafalan", async () => {
+    const caller = appRouter.createCaller(context("teacher"));
+    dbMocks.getStudentById.mockResolvedValueOnce({ id: 73, classId: 3 });
+    await caller.tahfidz.create({
+      studentId: 73, classId: 3, academicYearId: 1, semester: "ganjil", surah: "Al-Ikhlas", ayatRange: "1–4",
+      ayatCount: 4, juz: 30, kelancaran: 95, fluencyPredicate: "mumtaz", evaluatedAt: "2026-08-18",
+    });
+    expect(dbMocks.assertTeacherAssignment).toHaveBeenCalledWith(expect.objectContaining({ role: "teacher" }), 3, undefined, 1, "tahfidz");
+  });
+
+  it("menolak akses guru pada RPM, Nilai Akademis, dan Tahfidz bila bidang tugasnya tidak sesuai", async () => {
+    const caller = appRouter.createCaller(context("teacher"));
+    const denied = new Error("Anda tidak memiliki bidang tugas yang sesuai pada kelas ini.");
+
+    dbMocks.assertTeacherAssignment.mockRejectedValueOnce(denied);
+    await expect(caller.lessonPlans.create({
+      title: "RPM IPA", subjectId: 1, classId: 3, academicYearId: 1, semester: "ganjil", learningObjectives: "Tujuan pembelajaran yang lengkap.", content: "Urutan pembelajaran lengkap.", mindfulElement: "Refleksi terarah dalam pembelajaran.", meaningfulElement: "Konteks sehari-hari yang relevan.", joyfulElement: "Aktivitas yang menyenangkan.", documentUrl: "https://example.test/rpm.pdf", status: "draft",
+    })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    dbMocks.assertTeacherAssignment.mockRejectedValueOnce(denied);
+    await expect(caller.academicGrades.create({
+      studentId: 70, classId: 3, subjectId: 1, academicYearId: 1, semester: "ganjil", assessmentType: "tugas", componentName: "Tugas 1", score: 80, assessmentDate: "2026-08-18",
+    })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    dbMocks.assertTeacherAssignment.mockRejectedValueOnce(denied);
+    await expect(caller.tahfidz.create({
+      studentId: 70, classId: 3, academicYearId: 1, semester: "ganjil", surah: "Al-Falaq", ayatRange: "1–5", ayatCount: 5, juz: 30, kelancaran: 80, fluencyPredicate: "jayyid", evaluatedAt: "2026-08-18",
+    })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("menolak pembaruan nilai apabila kombinasi siswa dan kelas tidak lagi sesuai", async () => {
