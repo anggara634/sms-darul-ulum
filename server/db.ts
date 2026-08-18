@@ -28,6 +28,7 @@ import {
   users,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
+import { isBootstrapAdministrator } from "@shared/administratorPromotion";
 import { buildClassLedger } from "./gradeLogic";
 import { academicYearHorizon, buildAcademicYearRange } from "../shared/academicYears";
 import { buildHomeroomSyncPlan, executeHomeroomSync, HomeroomSyncPlan } from "../shared/homeroomSync";
@@ -95,7 +96,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     }
   });
 
-  values.role = user.role ?? (user.openId === ENV.ownerOpenId ? "admin" : "teacher");
+  values.role = isBootstrapAdministrator(user.email) ? "admin" : (user.role ?? (user.openId === ENV.ownerOpenId ? "admin" : "teacher"));
   updateSet.role = values.role;
   values.lastSignedIn = user.lastSignedIn ?? new Date();
   updateSet.lastSignedIn = values.lastSignedIn;
