@@ -84,6 +84,38 @@ export const classes = mysqlTable(
   ],
 );
 
+/** Riwayat perubahan Wali Kelas untuk audit penugasan dari waktu ke waktu. */
+export const homeroomTeacherHistory = mysqlTable(
+  "homeroom_teacher_history",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    classId: int("classId").notNull().references(() => classes.id, { onDelete: "cascade" }),
+    previousTeacherId: int("previousTeacherId").references(() => teachers.id, { onDelete: "set null" }),
+    nextTeacherId: int("nextTeacherId").references(() => teachers.id, { onDelete: "set null" }),
+    academicYearId: int("academicYearId").notNull().references(() => academicYears.id, { onDelete: "restrict" }),
+    changedByUserId: int("changedByUserId").references(() => users.id, { onDelete: "set null" }),
+    changedAt: timestamp("changedAt").defaultNow().notNull(),
+  },
+  table => [index("homeroom_history_class_idx").on(table.classId, table.changedAt)],
+);
+
+/** Dokumen pendukung lintas modul yang disimpan di object storage dan dicatat metadata-nya. */
+export const documentAttachments = mysqlTable(
+  "document_attachments",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    module: mysqlEnum("module", ["students", "classes", "teachers", "rpm", "academic", "tahfidz", "ledger", "reports"]).notNull(),
+    title: varchar("title", { length: 180 }).notNull(),
+    fileName: varchar("fileName", { length: 200 }).notNull(),
+    fileUrl: varchar("fileUrl", { length: 500 }).notNull(),
+    contentType: varchar("contentType", { length: 160 }).notNull(),
+    fileSize: int("fileSize").notNull(),
+    uploadedByUserId: int("uploadedByUserId").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => [index("document_attachments_module_idx").on(table.module, table.createdAt)],
+);
+
 /** Mapel yang menjadi kompetensi atau tanggung jawab seorang guru. */
 export const teacherSubjectAssignments = mysqlTable(
   "teacher_subject_assignments",

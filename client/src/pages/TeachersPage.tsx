@@ -15,6 +15,7 @@ import {
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { useMemo, useState, type FormEvent } from "react";
+import { ModuleActions, ModuleDocumentPanel } from "@/components/ModuleOperations";
 
 type TeacherRow = {
   id: number;
@@ -54,6 +55,7 @@ export default function TeachersPage() {
   const [open, setOpen] = useState(false);
   const [assignmentOpen, setAssignmentOpen] = useState(false);
   const [editing, setEditing] = useState<TeacherRow | null>(null);
+  const [roleFilter, setRoleFilter] = useState<"all" | ClassAssignment["teachingRole"]>("all");
 
   const notifyError = (error: { message: string }) => toast.error(error.message);
   const create = trpc.teachers.create.useMutation({
@@ -105,6 +107,8 @@ export default function TeachersPage() {
     });
     return map;
   }, [classAssignments]);
+  const filteredTeachers = useMemo(() => (data as TeacherRow[] | undefined)?.filter(teacher => roleFilter === "all" || (classAssignments as ClassAssignment[] | undefined)?.some(item => item.teacherId === teacher.id && item.teachingRole === roleFilter)), [classAssignments, data, roleFilter]);
+  const filteredAssignments = useMemo(() => (classAssignments as ClassAssignment[] | undefined)?.filter(item => roleFilter === "all" || item.teachingRole === roleFilter), [classAssignments, roleFilter]);
 
   if (!admin) return <RestrictedState />;
 
@@ -143,14 +147,16 @@ export default function TeachersPage() {
         title="Guru"
         description="Profil pendidik, identitas NIP, kontak, bidang tugas, dan kelas penugasan."
         action={(
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            <ModuleActions title="Data Guru" fileName="data-guru" rows={(filteredTeachers || [])} columns={[{label:"NIP",value:item=>item.nip},{label:"Nama",value:item=>item.fullName},{label:"Bidang Tugas",value:item=>assignmentsByTeacher.get(item.id)?.join(", ")},{label:"Kontak",value:item=>item.phone},{label:"Status",value:item=>item.isActive ? "Aktif" : "Nonaktif"}]}/>
             <AddButton onClick={() => setAssignmentOpen(true)}>Tetapkan Ajar</AddButton>
             <AddButton onClick={() => { setEditing(null); setOpen(true); }}>Tambah Guru</AddButton>
           </div>
         )}
       />
 
-      {isLoading ? <LoadingRows /> : !data?.length ? (
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#C9BEAF] pb-4"><p className="text-sm text-[#53645C]">Filter bidang tugas untuk menemukan pendidik dan penetapan ajar secara spesifik.</p><select aria-label="Filter bidang tugas guru" value={roleFilter} onChange={event => setRoleFilter(event.target.value as typeof roleFilter)} className={`${inputClass} w-auto min-w-[190px]`}><option value="all">Semua bidang tugas</option><option value="homeroom">Wali Kelas</option><option value="general">Guru Umum</option><option value="diniyah">Guru Diniyah</option><option value="tahfidz">Guru Tahfidz</option></select></div>
+      {isLoading ? <LoadingRows /> : !filteredTeachers?.length ? (
         <EmptyState title="Belum ada guru" description="Tambahkan pendidik untuk melengkapi struktur pembelajaran." />
       ) : (
         <TableFrame>
@@ -160,7 +166,7 @@ export default function TeachersPage() {
             </tr>
           </TableHead>
           <tbody>
-            {(data as TeacherRow[]).map(teacher => (
+            {filteredTeachers.map(teacher => (
               <tr key={teacher.id} className="border-b border-[#E4DCD0] hover:bg-[#F8F4EC]">
                 <td className="px-5 py-4 font-mono text-xs text-[#6D776F]">{teacher.nip}</td>
                 <td className="px-5 py-4 font-medium text-[#203A31]">{teacher.fullName}</td>
@@ -174,14 +180,16 @@ export default function TeachersPage() {
         </TableFrame>
       )}
 
-      {classAssignments?.length ? (
+      {filteredAssignments?.length ? (
         <div className="mt-7 border-t border-[#C9BEAF] pt-6">
           <p className="section-label">Penetapan ajar aktif</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {(classAssignments as ClassAssignment[]).map(item => <span className="inline-flex items-center gap-2 border border-[#CFC5B7] bg-[#FCFAF5] px-3 py-2 text-xs text-[#43554B]" key={item.id}>{item.teacherName} · {teachingRoleLabel[item.teachingRole]} · {item.className} ({item.academicYearName})<button type="button" title="Hapus penetapan ajar" onClick={() => window.confirm(`Hapus penugasan ${item.className}?`) && unassignClass.mutate({ id: item.id })} className="text-[#9B3A32] hover:text-[#6E241D]">×</button></span>)}
+            {filteredAssignments.map(item => <span className="inline-flex items-center gap-2 border border-[#CFC5B7] bg-[#FCFAF5] px-3 py-2 text-xs text-[#43554B]" key={item.id}>{item.teacherName} · {teachingRoleLabel[item.teachingRole]} · {item.className} ({item.academicYearName})<button type="button" title="Hapus penetapan ajar" onClick={() => window.confirm(`Hapus penugasan ${item.className}?`) && unassignClass.mutate({ id: item.id })} className="text-[#9B3A32] hover:text-[#6E241D]">×</button></span>)}
           </div>
         </div>
       ) : null}
+
+      <ModuleDocumentPanel module="teachers" label="Guru" />
 
       {open ? (
         <FormModal title={editing ? "Ubah Profil Guru" : "Tambah Guru"} onClose={() => setOpen(false)} onSubmit={submit} busy={create.isPending || update.isPending}>

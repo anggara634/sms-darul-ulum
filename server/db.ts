@@ -13,7 +13,9 @@ import {
   academicYears,
   activityLogs,
   classes,
+  documentAttachments,
   gradeLedgers,
+  homeroomTeacherHistory,
   InsertUser,
   lessonPlans,
   students,
@@ -55,6 +57,25 @@ async function requireDb() {
   const db = await getDb();
   if (!db) throw new Error("Database tidak tersedia.");
   return db;
+}
+
+export type DocumentModule = "students" | "classes" | "teachers" | "rpm" | "academic" | "tahfidz" | "ledger" | "reports";
+
+export async function createDocumentAttachment(input: {
+  module: DocumentModule; title: string; fileName: string; fileUrl: string; contentType: string; fileSize: number; uploadedByUserId: number;
+}) {
+  const db = await requireDb();
+  const [result] = await db.insert(documentAttachments).values(input);
+  return Number(result.insertId);
+}
+
+export async function listDocumentAttachments(module?: DocumentModule) {
+  const db = await requireDb();
+  return db.select({
+    id: documentAttachments.id, module: documentAttachments.module, title: documentAttachments.title, fileName: documentAttachments.fileName,
+    fileUrl: documentAttachments.fileUrl, contentType: documentAttachments.contentType, fileSize: documentAttachments.fileSize, createdAt: documentAttachments.createdAt,
+    uploaderName: users.name,
+  }).from(documentAttachments).leftJoin(users, eq(documentAttachments.uploadedByUserId, users.id)).where(module ? eq(documentAttachments.module, module) : undefined).orderBy(desc(documentAttachments.createdAt));
 }
 
 export async function upsertUser(user: InsertUser): Promise<void> {
@@ -284,7 +305,7 @@ export async function updateClass(id: number, values: Partial<typeof classes.$in
 }
 
 /** Menjadikan data Kelas dan penugasan bidang tugas Wali Kelas selalu konsisten. */
-export async function syncClassHomeroomTeacher(classId: number, requestedTeacherId?: number | null) {
+export async function syncClassHomeroomTeacher(classId: number, requestedTeacherId?: number | null, changedByUserId?: number) {
   const db = await requireDb();
   await db.transaction(async tx => {
     const classRow = await tx
@@ -294,9 +315,13 @@ export async function syncClassHomeroomTeacher(classId: number, requestedTeacher
       .limit(1);
     if (!classRow[0]) throw new Error("Kelas tidak ditemukan.");
 
-    const teacherId = requestedTeacherId === undefined ? classRow[0].homeroomTeacherId : requestedTeacherId;
+    const previousTeacherId = classRow[0].homeroomTeacherId;
+    const teacherId = requestedTeacherId === undefined ? previousTeacherId : requestedTeacherId;
     const plan = buildHomeroomSyncPlan({ classId, academicYearId: classRow[0].academicYearId, teacherId });
     await applyHomeroomSyncPlan(tx, plan);
+    if (previousTeacherId !== teacherId) {
+      await tx.insert(homeroomTeacherHistory).values({ classId, previousTeacherId, nextTeacherId: teacherId, academicYearId: classRow[0].academicYearId, changedByUserId: changedByUserId ?? null });
+    }
   });
 }
 
@@ -315,6 +340,23 @@ export async function applyHomeroomSyncPlan(tx: any, plan: HomeroomSyncPlan) {
 export async function deleteClass(id: number) {
   const db = await requireDb();
   await db.delete(classes).where(eq(classes.id, id));
+}
+
+/** Mengambil jejak pergantian Wali Kelas, terbaru terlebih dahulu. */
+export async function listHomeroomTeacherHistory(classId?: number) {
+  const db = await requireDb();
+  const rows = await db
+    .select({ id: homeroomTeacherHistory.id, classId: homeroomTeacherHistory.classId, className: classes.name, previousTeacherId: homeroomTeacherHistory.previousTeacherId, nextTeacherId: homeroomTeacherHistory.nextTeacherId, academicYearName: academicYears.name, changedByUserId: homeroomTeacherHistory.changedByUserId, changedByName: users.name, changedAt: homeroomTeacherHistory.changedAt })
+    .from(homeroomTeacherHistory)
+    .innerJoin(classes, eq(homeroomTeacherHistory.classId, classes.id))
+    .innerJoin(academicYears, eq(homeroomTeacherHistory.academicYearId, academicYears.id))
+    .leftJoin(users, eq(homeroomTeacherHistory.changedByUserId, users.id))
+    .where(classId === undefined ? undefined : eq(homeroomTeacherHistory.classId, classId))
+    .orderBy(desc(homeroomTeacherHistory.changedAt));
+  const teacherIds = Array.from(new Set(rows.flatMap(row => [row.previousTeacherId, row.nextTeacherId]).filter((id): id is number => id !== null)));
+  const people = teacherIds.length ? await db.select({ id: teachers.id, fullName: teachers.fullName }).from(teachers).where(inArray(teachers.id, teacherIds)) : [];
+  const names = new Map(people.map(person => [person.id, person.fullName]));
+  return rows.map(row => ({ ...row, previousTeacherName: row.previousTeacherId ? names.get(row.previousTeacherId) ?? "Guru tidak tersedia" : null, nextTeacherName: row.nextTeacherId ? names.get(row.nextTeacherId) ?? "Guru tidak tersedia" : null }));
 }
 
 export async function listTeachersForUser(user: User) {
@@ -401,11 +443,12 @@ export async function ensureTeacherTeachingAssignment(values: {
   classId: number;
   teachingRole: TeachingRole;
   academicYearId: number;
+  changedByUserId?: number;
 }) {
   const db = await requireDb();
   return db.transaction(async tx => {
     const classRow = await tx
-      .select({ academicYearId: classes.academicYearId })
+      .select({ academicYearId: classes.academicYearId, homeroomTeacherId: classes.homeroomTeacherId })
       .from(classes)
       .where(eq(classes.id, values.classId))
       .limit(1);
@@ -432,6 +475,9 @@ export async function ensureTeacherTeachingAssignment(values: {
     const id = existing[0]?.id ?? Number((await tx.insert(teacherClassAssignments).values(values))[0].insertId);
     if (values.teachingRole === "homeroom") {
       await tx.update(classes).set({ homeroomTeacherId: values.teacherId }).where(eq(classes.id, values.classId));
+      if (classRow[0].homeroomTeacherId !== values.teacherId) {
+        await tx.insert(homeroomTeacherHistory).values({ classId: values.classId, previousTeacherId: classRow[0].homeroomTeacherId, nextTeacherId: values.teacherId, academicYearId: values.academicYearId, changedByUserId: values.changedByUserId ?? null });
+      }
     }
     return id;
   });

@@ -14,6 +14,12 @@ const rppFileSchema = z.object({
   contentType: z.enum(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]),
   base64: z.string().min(1).max(7_000_000),
 });
+const documentModuleSchema = z.enum(["students", "classes", "teachers", "rpm", "academic", "tahfidz", "ledger", "reports"]);
+const adminDocumentFileSchema = z.object({
+  fileName: z.string().min(1).max(200).regex(/\.(pdf|doc|docx|xlsx|xls|csv|png|jpe?g)$/i, "Format berkas belum didukung."),
+  contentType: z.enum(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel", "text/csv", "image/png", "image/jpeg"]),
+  base64: z.string().min(1).max(7_000_000),
+});
 
 async function storeRppDocument(userId: number, file: z.infer<typeof rppFileSchema>) {
   const content = Buffer.from(file.base64, "base64");
@@ -21,6 +27,14 @@ async function storeRppDocument(userId: number, file: z.infer<typeof rppFileSche
   const safeFileName = file.fileName.replace(/[^a-zA-Z0-9._-]/g, "-");
   const stored = await storagePut(`rpp/${userId}/${Date.now()}-${safeFileName}`, content, file.contentType);
   return stored.url;
+}
+
+async function storeAdminDocument(userId: number, module: z.infer<typeof documentModuleSchema>, file: z.infer<typeof adminDocumentFileSchema>) {
+  const content = Buffer.from(file.base64, "base64");
+  if (!content.length || content.length > 5 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Ukuran lampiran maksimal 5 MB." });
+  const safeFileName = file.fileName.replace(/[^a-zA-Z0-9._-]/g, "-");
+  const stored = await storagePut(`documents/${module}/${userId}/${Date.now()}-${safeFileName}`, content, file.contentType);
+  return { url: stored.url, size: content.length };
 }
 
 function asInternalError(error: unknown) {
@@ -58,6 +72,18 @@ export const appRouter = router({
     subjects: protectedProcedure.query(() => db.listSubjects()),
     classes: protectedProcedure.query(({ ctx }) => db.listClassesForUser(ctx.user)),
     teachers: protectedProcedure.query(({ ctx }) => db.listTeachersForUser(ctx.user)),
+  }),
+
+  documents: router({
+    list: adminProcedure.input(z.object({ module: documentModuleSchema.optional() }).optional()).query(({ input }) => db.listDocumentAttachments(input?.module)),
+    upload: adminProcedure.input(z.object({ module: documentModuleSchema, title: z.string().min(2).max(180), file: adminDocumentFileSchema })).mutation(async ({ input, ctx }) => {
+      try {
+        const stored = await storeAdminDocument(ctx.user.id, input.module, input.file);
+        const id = await db.createDocumentAttachment({ module: input.module, title: input.title, fileName: input.file.fileName, fileUrl: stored.url, contentType: input.file.contentType, fileSize: stored.size, uploadedByUserId: ctx.user.id });
+        await db.createActivity(ctx.user.id, "Dokumen", "upload", `Mengunggah lampiran ${input.title}.`, id);
+        return { id, fileUrl: stored.url };
+      } catch (error) { asInternalError(error); }
+    }),
   }),
 
   students: router({
@@ -123,7 +149,7 @@ export const appRouter = router({
     })).mutation(async ({ input, ctx }) => {
       try {
         const id = await db.createClass(input);
-        if (input.homeroomTeacherId !== undefined) await db.syncClassHomeroomTeacher(id, input.homeroomTeacherId);
+        if (input.homeroomTeacherId !== undefined) await db.syncClassHomeroomTeacher(id, input.homeroomTeacherId, ctx.user.id);
         await db.createActivity(ctx.user.id, "Kelas", "create", `Menambahkan kelas ${input.name}.`, id);
         return { id };
       } catch (error) { asInternalError(error); }
@@ -135,7 +161,7 @@ export const appRouter = router({
       try {
         await db.updateClass(input.id, input.data);
         if (input.data.homeroomTeacherId !== undefined || input.data.academicYearId !== undefined) {
-          await db.syncClassHomeroomTeacher(input.id, input.data.homeroomTeacherId);
+          await db.syncClassHomeroomTeacher(input.id, input.data.homeroomTeacherId, ctx.user.id);
         }
         await db.createActivity(ctx.user.id, "Kelas", "update", "Memperbarui data kelas.", input.id);
         return { success: true };
@@ -148,6 +174,7 @@ export const appRouter = router({
         return { success: true };
       } catch (error) { asInternalError(error); }
     }),
+    homeroomHistory: adminProcedure.input(z.object({ classId: z.number().int().positive().optional() }).optional()).query(({ input }) => db.listHomeroomTeacherHistory(input?.classId)),
   }),
 
   teachers: router({
@@ -202,7 +229,7 @@ export const appRouter = router({
       teacherId: z.number().int().positive(), classId: z.number().int().positive(), teachingRole: z.enum(["homeroom", "general", "diniyah", "tahfidz"]), academicYearId: z.number().int().positive(),
     })).mutation(async ({ input, ctx }) => {
       try {
-        const id = await db.ensureTeacherTeachingAssignment(input);
+        const id = await db.ensureTeacherTeachingAssignment({ ...input, changedByUserId: ctx.user.id });
         await db.createActivity(ctx.user.id, "Guru", "assign-teaching", "Menetapkan bidang tugas guru pada kelas.", id);
         return { id };
       } catch (error) { asInternalError(error); }

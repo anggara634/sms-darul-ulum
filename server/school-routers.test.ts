@@ -2,6 +2,7 @@ import { vi } from "vitest";
 
 const dbMocks = vi.hoisted(() => ({
   createActivity: vi.fn().mockResolvedValue(undefined),
+  createDocumentAttachment: vi.fn().mockResolvedValue(301),
   createStudent: vi.fn().mockResolvedValue(101),
   createClass: vi.fn().mockResolvedValue(102),
   updateClass: vi.fn().mockResolvedValue(undefined),
@@ -15,6 +16,7 @@ const dbMocks = vi.hoisted(() => ({
   updateTahfidzEvaluation: vi.fn().mockResolvedValue(undefined),
   ensureTeacherTeachingAssignment: vi.fn().mockResolvedValue(105),
   syncClassHomeroomTeacher: vi.fn().mockResolvedValue(undefined),
+  listHomeroomTeacherHistory: vi.fn().mockResolvedValue([]),
   assertTeacherAssignment: vi.fn().mockResolvedValue({ id: 14 }),
   createLessonPlan: vi.fn().mockResolvedValue(104),
   getCombinedLedger: vi.fn().mockResolvedValue({
@@ -23,8 +25,10 @@ const dbMocks = vi.hoisted(() => ({
     rows: [{ studentId: 1, nis: "S-001", studentName: "Ahmad", subjects: [{ id: 2, name: "Matematika", score: 91.5, predicate: "A" }], academicAverage: 91.5, academicPredicate: "A", tahfidzAverage: 90, tahfidzPredicate: "A", tahfidzTotalAyat: 7, tahfidzSurahs: ["Al-Fatihah"], finalAverage: 91, finalPredicate: "A" }],
   }),
 }));
+const storageMocks = vi.hoisted(() => ({ storagePut: vi.fn().mockResolvedValue({ url: "https://storage.test/documents/surat.pdf" }) }));
 
 vi.mock("./db", () => dbMocks);
+vi.mock("./storage", () => storageMocks);
 
 import { describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context";
@@ -39,6 +43,21 @@ function context(role: "admin" | "teacher"): TrpcContext {
 }
 
 describe("school module router contracts", () => {
+  it("menerima lampiran administrasi yang valid dan menyimpan metadatanya", async () => {
+    const result = await appRouter.createCaller(context("admin")).documents.upload({
+      module: "students", title: "Surat Keterangan Siswa", file: { fileName: "surat.pdf", contentType: "application/pdf", base64: "cGRm" },
+    });
+    expect(result).toEqual({ id: 301, fileUrl: "https://storage.test/documents/surat.pdf" });
+    expect(storageMocks.storagePut).toHaveBeenCalledWith(expect.stringContaining("documents/students/1/"), expect.any(Buffer), "application/pdf");
+    expect(dbMocks.createDocumentAttachment).toHaveBeenCalledWith(expect.objectContaining({ module: "students", title: "Surat Keterangan Siswa", fileName: "surat.pdf", uploadedByUserId: 1 }));
+  });
+
+  it("menolak lampiran administrasi dengan ekstensi yang tidak diizinkan", async () => {
+    await expect(appRouter.createCaller(context("admin")).documents.upload({
+      module: "teachers", title: "Berkas Tidak Valid", file: { fileName: "berkas.exe", contentType: "application/pdf", base64: "cGRm" },
+    })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
   it("menyimpan Data Siswa melalui prosedur Admin dengan tanggal yang dinormalisasi", async () => {
     const result = await appRouter.createCaller(context("admin")).students.create({
       nis: "S-001", fullName: "Ahmad Faqih", gender: "male", dateOfBirth: "2018-04-20", guardianName: "Abdullah", enrollmentDate: "2026-07-01", enrollmentStatus: "active",
@@ -52,7 +71,7 @@ describe("school module router contracts", () => {
     await caller.classes.create({ name: "1 Abu Bakar", gradeLevel: 1, academicYearId: 1, homeroomTeacherId: 7, capacity: 30 });
     await caller.teachers.create({ nip: "19860101", fullName: "Ustadzah Hana", isActive: true });
     expect(dbMocks.createClass).toHaveBeenCalledWith(expect.objectContaining({ name: "1 Abu Bakar" }));
-    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(102, 7);
+    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(102, 7, 1);
     expect(dbMocks.createTeacher).toHaveBeenCalledWith(expect.objectContaining({ fullName: "Ustadzah Hana" }));
   });
 
@@ -61,9 +80,9 @@ describe("school module router contracts", () => {
     await caller.classes.update({ id: 3, data: { homeroomTeacherId: 8 } });
     await caller.classes.update({ id: 3, data: { homeroomTeacherId: null } });
     await caller.classes.update({ id: 3, data: { academicYearId: 2 } });
-    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(3, 8);
-    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(3, null);
-    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(3, undefined);
+    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(3, 8, 1);
+    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(3, null, 1);
+    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(3, undefined, 1);
   });
 
   it("menetapkan bidang tugas dan kelas guru melalui satu prosedur atomik", async () => {
@@ -73,7 +92,7 @@ describe("school module router contracts", () => {
     expect(result).toEqual({ id: 105 });
     expect(dbMocks.ensureTeacherTeachingAssignment).toHaveBeenCalledTimes(1);
     expect(dbMocks.ensureTeacherTeachingAssignment).toHaveBeenCalledWith({
-      teacherId: 7, teachingRole: "diniyah", classId: 3, academicYearId: 1,
+      teacherId: 7, teachingRole: "diniyah", classId: 3, academicYearId: 1, changedByUserId: 1,
     });
     expect(dbMocks.createActivity).toHaveBeenCalledWith(1, "Guru", "assign-teaching", expect.any(String), 105);
   });

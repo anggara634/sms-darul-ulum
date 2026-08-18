@@ -96,3 +96,13 @@
 - [x] Menguji fungsi server otorisasi bidang tugas dengan respons data penugasan nyata tanpa mock penolakan manual.
 - [x] Menguji efek perubahan data Wali Kelas melalui executor sinkronisasi dengan penyimpanan simulasi yang mempertahankan state.
 - [x] Menambahkan regresi assertTeacherAssignment dengan hasil query penugasan untuk izin dan penolakan bidang tugas nyata.
+- [x] Mengaudit modul yang sudah memiliki unggah berkas, ekspor, dan cetak untuk menentukan cakupan implementasi yang konsisten.
+- [x] Membuat riwayat pergantian Wali Kelas yang merekam kelas, guru lama, guru baru, tahun ajaran, pelaku, dan waktu perubahan.
+- [x] Menampilkan riwayat pergantian Wali Kelas pada pengelolaan Kelas.
+- [x] Menambahkan filter bidang tugas pada daftar Guru dan penetapan ajar.
+- [x] Menambahkan unggah berkas pada modul data yang relevan dengan penyimpanan aman dan validasi server.
+- [x] Menambahkan ekspor Excel dan cetak untuk daftar operasional yang belum memiliki keluaran tersebut.
+- [x] Menambahkan uji regresi serta memverifikasi build dan tampilan seluruh pembaruan.
+- [x] Menyimpan checkpoint riwayat wali kelas, filter Guru, unggah berkas, dan ekspor/cetak.
+- [x] Menampilkan pelaku perubahan pada riwayat pergantian Wali Kelas agar audit penugasan lengkap.
+- [x] Menambahkan filter bidang tugas khusus pada bagian penetapan ajar di halaman Guru beserta verifikasinya.
