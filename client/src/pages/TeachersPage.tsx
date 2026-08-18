@@ -13,6 +13,7 @@ import {
   TableHead,
 } from "@/components/SchoolPrimitives";
 import { trpc } from "@/lib/trpc";
+import { matchesTeacherSearch } from "@shared/teacherSearch";
 import { toast } from "sonner";
 import { useMemo, useState, type FormEvent } from "react";
 import { ModuleActions, ModuleDocumentPanel } from "@/components/ModuleOperations";
@@ -56,6 +57,7 @@ export default function TeachersPage() {
   const [assignmentOpen, setAssignmentOpen] = useState(false);
   const [editing, setEditing] = useState<TeacherRow | null>(null);
   const [roleFilter, setRoleFilter] = useState<"all" | ClassAssignment["teachingRole"]>("all");
+  const [searchTerm, setSearchTerm] = useState("");
 
   const notifyError = (error: { message: string }) => toast.error(error.message);
   const create = trpc.teachers.create.useMutation({
@@ -107,7 +109,13 @@ export default function TeachersPage() {
     });
     return map;
   }, [classAssignments]);
-  const filteredTeachers = useMemo(() => (data as TeacherRow[] | undefined)?.filter(teacher => roleFilter === "all" || (classAssignments as ClassAssignment[] | undefined)?.some(item => item.teacherId === teacher.id && item.teachingRole === roleFilter)), [classAssignments, data, roleFilter]);
+  const filteredTeachers = useMemo(() => {
+    return (data as TeacherRow[] | undefined)?.filter(teacher => {
+      const matchesRole = roleFilter === "all" || (classAssignments as ClassAssignment[] | undefined)?.some(item => item.teacherId === teacher.id && item.teachingRole === roleFilter);
+      const matchesSearch = matchesTeacherSearch(teacher, searchTerm);
+      return matchesRole && matchesSearch;
+    });
+  }, [classAssignments, data, roleFilter, searchTerm]);
   const filteredAssignments = useMemo(() => (classAssignments as ClassAssignment[] | undefined)?.filter(item => roleFilter === "all" || item.teachingRole === roleFilter), [classAssignments, roleFilter]);
 
   if (!admin) return <RestrictedState />;
@@ -155,9 +163,9 @@ export default function TeachersPage() {
         )}
       />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#C9BEAF] pb-4"><p className="text-sm text-[#53645C]">Filter bidang tugas untuk menemukan pendidik dan penetapan ajar secara spesifik.</p><select aria-label="Filter bidang tugas guru" value={roleFilter} onChange={event => setRoleFilter(event.target.value as typeof roleFilter)} className={`${inputClass} w-auto min-w-[190px]`}><option value="all">Semua bidang tugas</option><option value="homeroom">Wali Kelas</option><option value="general">Guru Umum</option><option value="diniyah">Guru Diniyah</option><option value="tahfidz">Guru Tahfidz</option></select></div>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-[#C9BEAF] pb-4"><p className="text-sm text-[#53645C]">Cari pendidik berdasarkan nama atau NIP, lalu gunakan bidang tugas untuk mempersempit hasil dan penetapan ajar.</p><div className="flex flex-wrap gap-2"><input aria-label="Cari nama atau NIP guru" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Cari nama atau NIP…" className={`${inputClass} min-w-[220px]`} /><select aria-label="Filter bidang tugas guru" value={roleFilter} onChange={event => setRoleFilter(event.target.value as typeof roleFilter)} className={`${inputClass} w-auto min-w-[190px]`}><option value="all">Semua bidang tugas</option><option value="homeroom">Wali Kelas</option><option value="general">Guru Umum</option><option value="diniyah">Guru Diniyah</option><option value="tahfidz">Guru Tahfidz</option></select></div></div>
       {isLoading ? <LoadingRows /> : !filteredTeachers?.length ? (
-        <EmptyState title="Belum ada guru" description="Tambahkan pendidik untuk melengkapi struktur pembelajaran." />
+        <EmptyState title={searchTerm || roleFilter !== "all" ? "Guru tidak ditemukan" : "Belum ada guru"} description={searchTerm || roleFilter !== "all" ? "Ubah kata kunci pencarian atau filter bidang tugas untuk melihat data lain." : "Tambahkan pendidik untuk melengkapi struktur pembelajaran."} />
       ) : (
         <TableFrame>
           <TableHead>

@@ -8,7 +8,7 @@ const routerSource = readFileSync(new URL("./routers.ts", import.meta.url), "utf
 
 describe("RPM nomenclature", () => {
   it("menampilkan RPM pada navigasi dan seluruh kontrol formulir pembelajaran", () => {
-    expect(dashboardSource).toContain('{ label: "RPM", path: "/rpp", icon: FileText }');
+    expect(dashboardSource).toContain('{ label: "RPM", path: "/rpp", icon: FileText, section: "lessonPlans" }');
     expect(pageSource).toContain('title="RPM"');
     expect(pageSource).toContain('>Tambah RPM</AddButton>');
     expect(pageSource).toContain('title={editing ? "Ubah RPM" : "Tambah RPM"}');

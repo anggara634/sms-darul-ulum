@@ -1,5 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { EmptyState, Field, inputClass, PageLead, RestrictedState } from "@/components/SchoolPrimitives";
+import { EmptyState, Field, inputClass, PageLead } from "@/components/SchoolPrimitives";
 import { trpc } from "@/lib/trpc";
 import { buildStudentReportExcelMatrix, type LedgerData } from "@shared/reportExport";
 import { FileSpreadsheet, Printer } from "lucide-react";
@@ -9,8 +9,6 @@ import { toast } from "sonner";
 const score = (value: number | null) => value === null ? "—" : value.toFixed(1);
 
 export default function StudentReportPage() {
-  const { user } = useAuth();
-  const admin = user?.role === "admin";
   const { data: classes } = trpc.reference.classes.useQuery();
   const { data: years } = trpc.reference.years.useQuery();
   const [filters, setFilters] = useState({ classId: 0, academicYearId: 0, semester: "ganjil" as "ganjil" | "genap" });
@@ -20,7 +18,6 @@ export default function StudentReportPage() {
   const ledger = data as LedgerData | undefined;
   useEffect(() => { if (ledger?.rows.length && !ledger.rows.some(row => row.studentId === studentId)) setStudentId(ledger.rows[0].studentId); }, [ledger, studentId]);
   const student = useMemo(() => ledger?.rows.find(row => row.studentId === studentId), [ledger, studentId]);
-  if (!admin) return <RestrictedState />;
   const className = classes?.find(item => item.id === filters.classId)?.name ?? "—";
   const yearName = years?.find(item => item.id === filters.academicYearId)?.name ?? "—";
   async function exportExcel() {

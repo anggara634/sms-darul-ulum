@@ -106,3 +106,8 @@
 - [x] Menyimpan checkpoint riwayat wali kelas, filter Guru, unggah berkas, dan ekspor/cetak.
 - [x] Menampilkan pelaku perubahan pada riwayat pergantian Wali Kelas agar audit penugasan lengkap.
 - [x] Menambahkan filter bidang tugas khusus pada bagian penetapan ajar di halaman Guru beserta verifikasinya.
+- [x] Menambahkan pencarian daftar Guru berdasarkan nama lengkap atau NIP.
+- [x] Memberikan menu kerja yang relevan kepada peran Guru, dengan pengecualian menu Guru dan Kelas.
+- [x] Memastikan otorisasi server tetap melindungi data dan tindakan administratif peran Guru.
+- [x] Menambahkan regresi dan memverifikasi tampilan pencarian serta akses Guru.
+- [x] Menyimpan checkpoint pencarian serta akses Guru.

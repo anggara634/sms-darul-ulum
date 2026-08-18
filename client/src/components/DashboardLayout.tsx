@@ -16,19 +16,20 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
+import { canAccessSidebar, type SidebarSection } from "@shared/navigationAccess";
 
-type NavItem = { label: string; path: string; icon: typeof LayoutDashboard; adminOnly?: boolean };
+type NavItem = { label: string; path: string; icon: typeof LayoutDashboard; section: SidebarSection };
 
 const navigation: NavItem[] = [
-  { label: "Beranda", path: "/", icon: LayoutDashboard },
-  { label: "Data Siswa", path: "/siswa", icon: GraduationCap, adminOnly: true },
-  { label: "Kelas", path: "/kelas", icon: TableProperties, adminOnly: true },
-  { label: "Guru", path: "/guru", icon: UsersRound, adminOnly: true },
-  { label: "RPM", path: "/rpp", icon: FileText },
-  { label: "Nilai Akademis", path: "/nilai-akademis", icon: ChartNoAxesColumnIncreasing },
-  { label: "Leger", path: "/leger", icon: TableProperties, adminOnly: true },
-  { label: "Rapor Siswa", path: "/rapor", icon: FileText, adminOnly: true },
-  { label: "Nilai Tahfidz", path: "/nilai-tahfidz", icon: BookOpenCheck },
+  { label: "Beranda", path: "/", icon: LayoutDashboard, section: "dashboard" },
+  { label: "Data Siswa", path: "/siswa", icon: GraduationCap, section: "students" },
+  { label: "Kelas", path: "/kelas", icon: TableProperties, section: "classes" },
+  { label: "Guru", path: "/guru", icon: UsersRound, section: "teachers" },
+  { label: "RPM", path: "/rpp", icon: FileText, section: "lessonPlans" },
+  { label: "Nilai Akademis", path: "/nilai-akademis", icon: ChartNoAxesColumnIncreasing, section: "academicGrades" },
+  { label: "Leger", path: "/leger", icon: TableProperties, section: "ledger" },
+  { label: "Rapor Siswa", path: "/rapor", icon: FileText, section: "reports" },
+  { label: "Nilai Tahfidz", path: "/nilai-tahfidz", icon: BookOpenCheck, section: "tahfidz" },
 ];
 
 const pageTitles: Record<string, string> = Object.fromEntries(navigation.map(item => [item.path, item.label]));
@@ -37,7 +38,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { user, loading, logout } = useAuth();
   const [location, setLocation] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const visibleNav = useMemo(() => navigation.filter(item => !item.adminOnly || user?.role === "admin"), [user?.role]);
+  const visibleNav = useMemo(() => navigation.filter(item => canAccessSidebar(user?.role, item.section)), [user?.role]);
 
   if (loading) {
     return <div className="min-h-screen bg-[#F5F1E8] paper-grid flex items-center justify-center"><div className="h-9 w-9 rounded-full border-2 border-[#17372F] border-t-transparent animate-spin" /></div>;

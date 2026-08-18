@@ -1,5 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { EmptyState, Field, inputClass, PageLead, RestrictedState, TableFrame, TableHead } from "@/components/SchoolPrimitives";
+import { EmptyState, Field, inputClass, PageLead, TableFrame, TableHead } from "@/components/SchoolPrimitives";
 import { trpc } from "@/lib/trpc";
 import { buildLedgerExcelMatrix, type LedgerData, type LedgerRow } from "@shared/reportExport";
 import { Download, FileSpreadsheet } from "lucide-react";
@@ -10,8 +10,6 @@ type Score = number | null;
 const score = (value: Score) => value === null ? "—" : value.toFixed(1);
 
 export default function LedgerPage(){
-  const { user } = useAuth();
-  const admin = user?.role === "admin";
   const { data: classes } = trpc.reference.classes.useQuery();
   const { data: years } = trpc.reference.years.useQuery();
   const [filters, setFilters] = useState({ classId: 0, academicYearId: 0, semester: "ganjil" as "ganjil" | "genap" });
@@ -19,7 +17,6 @@ export default function LedgerPage(){
   const { data, isLoading } = trpc.ledger.get.useQuery(filters, { enabled });
   const exportQuery = trpc.ledger.exportCsv.useQuery(filters, { enabled: false });
   const ledger = data as LedgerData | undefined;
-  if (!admin) return <RestrictedState/>;
   async function download(){ const result = await exportQuery.refetch(); if(!result.data){ toast.error("Belum ada data Leger untuk diekspor."); return; } const blob = new Blob([result.data.csv], { type:"text/csv;charset=utf-8" }); const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = result.data.fileName; anchor.click(); URL.revokeObjectURL(url); toast.success("Leger gabungan diekspor."); }
   async function downloadExcel(){
     if (!ledger) return;
