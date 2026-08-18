@@ -32,7 +32,7 @@ export default function ReportSettingsPage() {
     return (teachers ?? []).filter(teacher => ids.has(teacher.id));
   }, [classes, teachers]);
 
-  if (user?.role !== "admin") return <EmptyState title="Akses terbatas" description="Pengaturan bobot dan tanda tangan rapor hanya dapat dikelola Administrator." />;
+  if (!user) return <EmptyState title="Akses terbatas" description="Masuk ke akun sekolah untuk mengelola bobot dan tanda tangan rapor." />;
   if (weightsLoading || principalLoading) return <LoadingRows />;
   function submitWeights(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form = new FormData(event.currentTarget); updateWeights.mutate({ academicYearId: selectedYearId, semester, taskWeight: Number(form.get("taskWeight")), utsWeight: Number(form.get("utsWeight")), uasWeight: Number(form.get("uasWeight")) }); }
   function submitPrincipal(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form = new FormData(event.currentTarget); updatePrincipal.mutate({ principalName: String(form.get("principalName") || "").trim() || null, principalNip: String(form.get("principalNip") || "").trim() || null }); }

@@ -13,7 +13,7 @@ const day = (value?: Date) => value ? new Date(value).toISOString().slice(0, 10)
 
 export default function GradesPage() {
   const { user } = useAuth();
-  const admin = user?.role === "admin";
+  const admin = Boolean(user);
   const utils = trpc.useUtils();
   const { data, isLoading } = trpc.academicGrades.list.useQuery();
   const { data: students } = trpc.students.list.useQuery();

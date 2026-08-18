@@ -153,3 +153,14 @@
 - [x] Meninjau konfigurasi database, skema, dan helper penyimpanan data aplikasi.
 - [x] Memverifikasi koneksi database serta keberadaan tabel utama yang persisten.
 - [x] Mendokumentasikan status penyimpanan data dan cara pengelolaan database bagi Administrator.
+
+- [x] Mengaudit sumber data statistik siswa, nilai, dan aturan akses Guru yang sudah ada.
+- [x] Menambahkan prosedur statistik dashboard dengan cakupan operasional yang setara untuk Guru dan Administrator.
+- [x] Membuat visualisasi jumlah siswa, status siswa, dan distribusi predikat nilai pada dashboard.
+- [x] Menyelaraskan akses Guru dengan Administrator untuk semua modul selain menu Guru.
+- [x] Menambahkan regresi dan memverifikasi dashboard pembaruan statistik serta akses.
+- [x] Menyimpan checkpoint pembaruan statistik serta akses.
+
+- [x] Meninjau ulang implementasi final API statistik server dan komponen grafik dashboard.
+- [x] Menambahkan regresi endpoint statistik serta state loading dan kosong pada dashboard.
+- [x] Menjalankan test, pemeriksaan tipe, build, dan verifikasi visual dashboard sebelum checkpoint.

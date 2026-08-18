@@ -22,17 +22,9 @@ function createTeacherContext(): TrpcContext {
 }
 
 describe("school access control", () => {
-  it("menolak guru saat mencoba membuat data siswa", async () => {
+  it("tetap menolak Guru saat mencoba mengelola data Guru", async () => {
     const caller = appRouter.createCaller(createTeacherContext());
-    await expect(caller.students.create({
-      nis: "S-001",
-      fullName: "Siswa Contoh",
-      gender: "male",
-      dateOfBirth: "2018-01-01",
-      guardianName: "Wali Contoh",
-      enrollmentDate: "2026-07-01",
-      enrollmentStatus: "active",
-    })).rejects.toMatchObject<Partial<TRPCError>>({ code: "FORBIDDEN" });
+    await expect(caller.teachers.create({ nip: "19860101", fullName: "Ustadzah Hana", isActive: true })).rejects.toMatchObject<Partial<TRPCError>>({ code: "FORBIDDEN" });
   });
 
   it("menolak guru saat mencoba mengubah penugasan kelas guru lain", async () => {

@@ -30,23 +30,12 @@ describe("otorisasi bidang tugas pada server", () => {
     expect(() => assertTeachingRoleAccess("tahfidz", "diniyah")).toThrow("bidang tugas");
   });
 
-  it("memakai role hasil query penugasan untuk mengizinkan atau menolak akses server", async () => {
+  it("memberikan akses operasional penuh kepada Guru tanpa membatasi bidang tugas", async () => {
     setDatabaseForTesting(databaseWithQueryResults([
       [{ id: 14, userId: 2 }],
       [{ id: 91, teachingRole: "general" }],
     ]) as any);
-    await expect(assertTeacherAssignment(teacherUser, 3, undefined, 1, "general")).resolves.toMatchObject({ id: 14 });
-
-    setDatabaseForTesting(databaseWithQueryResults([
-      [{ id: 14, userId: 2 }],
-      [{ id: 92, teachingRole: "diniyah" }],
-    ]) as any);
-    await expect(assertTeacherAssignment(teacherUser, 3, undefined, 1, "tahfidz")).rejects.toThrow("bidang tugas");
-
-    setDatabaseForTesting(databaseWithQueryResults([
-      [{ id: 14, userId: 2 }],
-      [{ id: 93, teachingRole: "tahfidz" }],
-    ]) as any);
-    await expect(assertTeacherAssignment(teacherUser, 3, undefined, 1, "general")).rejects.toThrow("bidang tugas");
+    await expect(assertTeacherAssignment(teacherUser, 3, undefined, 1, "general")).resolves.toBeNull();
+    await expect(assertTeacherAssignment(teacherUser, 3, undefined, 1, "tahfidz")).resolves.toBeNull();
   });
 });

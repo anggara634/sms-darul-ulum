@@ -31,7 +31,7 @@ import {
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { isBootstrapAdministrator } from "@shared/administratorPromotion";
-import { buildClassLedger, DEFAULT_GRADE_WEIGHTS, type GradeWeights } from "./gradeLogic";
+import { buildClassLedger, calculateAcademicFinalScore, calculatePredicate, DEFAULT_GRADE_WEIGHTS, type GradeWeights } from "./gradeLogic";
 import { academicYearHorizon, buildAcademicYearRange } from "../shared/academicYears";
 import { buildHomeroomSyncPlan, executeHomeroomSync, HomeroomSyncPlan } from "../shared/homeroomSync";
 import { TeachingRole, isTeachingRoleAuthorized, teachingRoleForSubjectCategory } from "../shared/teachingRoles";
@@ -135,7 +135,7 @@ export async function updateTeacherProfile(userId: number, values: Pick<typeof t
 
 /** Memperoleh kelas yang dapat diakses oleh guru berdasarkan penugasan eksplisitnya. */
 export async function getAssignedClassIds(user: User) {
-  if (user.role === "admin") return null;
+  if (user.role === "admin" || user.role === "teacher") return null;
   const teacher = await getTeacherByUserId(user.id);
   if (!teacher) return [];
   const db = await requireDb();
@@ -154,7 +154,7 @@ export async function assertTeacherAssignment(
   academicYearId?: number,
   requiredRole?: TeachingRole,
 ) {
-  if (user.role === "admin") return null;
+  if (user.role === "admin" || user.role === "teacher") return null;
   const teacher = await getTeacherByUserId(user.id);
   if (!teacher) throw new Error("Profil guru tidak ditemukan untuk akun ini.");
 
@@ -216,17 +216,13 @@ export async function getDashboardOverview(user: User) {
     ? db.select({ total: count() }).from(classes)
     : Promise.resolve([{ total: assignedClassIds.length }]);
 
-  const teacherCountQuery = user.role === "admin"
-    ? db.select({ total: count() }).from(teachers)
-    : getTeacherByUserId(user.id).then(teacher => [{ total: teacher ? 1 : 0 }]);
+  const teacherCountQuery = db.select({ total: count() }).from(teachers);
 
   const [studentCount, classCount, teacherCount, recentActivities] = await Promise.all([
     studentCountQuery,
     classCountQuery,
     teacherCountQuery,
-    user.role === "admin"
-      ? db.select().from(activityLogs).orderBy(desc(activityLogs.createdAt)).limit(7)
-      : Promise.resolve([]),
+    db.select().from(activityLogs).orderBy(desc(activityLogs.createdAt)).limit(7),
   ]);
 
   return {
@@ -234,6 +230,39 @@ export async function getDashboardOverview(user: User) {
     totalClasses: Number(classCount[0]?.total ?? 0),
     totalTeachers: Number(teacherCount[0]?.total ?? 0),
     activities: recentActivities,
+  };
+}
+
+/** Statistik operasional dashboard, disusun dari data nyata dan siap divisualkan. */
+export async function getDashboardStatistics(user: User, academicYearId: number, semester: "ganjil" | "genap") {
+  const db = await requireDb();
+  const assignedClassIds = await getAssignedClassIds(user);
+  const empty = {
+    studentsByStatus: ["active", "pending", "graduated", "transferred", "inactive"].map(status => ({ status, total: 0 })),
+    gradeDistribution: ["A", "B", "C", "D"].map(predicate => ({ predicate, total: 0 })),
+  };
+  if (assignedClassIds?.length === 0) return empty;
+  const studentCondition = assignedClassIds === null ? undefined : inArray(students.classId, assignedClassIds);
+  const gradeCondition = assignedClassIds === null ? undefined : inArray(academicGrades.classId, assignedClassIds);
+  const [studentRows, gradeRows, weights] = await Promise.all([
+    db.select({ status: students.enrollmentStatus }).from(students).where(studentCondition),
+    db.select({ studentId: academicGrades.studentId, subjectId: academicGrades.subjectId, subjectName: subjects.name, assessmentType: academicGrades.assessmentType, score: academicGrades.score }).from(academicGrades).innerJoin(subjects, eq(academicGrades.subjectId, subjects.id)).where(and(eq(academicGrades.academicYearId, academicYearId), eq(academicGrades.semester, semester), gradeCondition)),
+    getGradeWeightSettings(academicYearId, semester),
+  ]);
+  const statusTotals = new Map(empty.studentsByStatus.map(item => [item.status, 0]));
+  studentRows.forEach(row => statusTotals.set(row.status, (statusTotals.get(row.status) ?? 0) + 1));
+  const groupedScores = new Map<string, typeof gradeRows>();
+  gradeRows.forEach(row => { if (row.subjectId === null) return; const key = `${row.studentId}:${row.subjectId}`; groupedScores.set(key, [...(groupedScores.get(key) ?? []), row]); });
+  const predicateTotals = new Map(empty.gradeDistribution.map(item => [item.predicate, 0]));
+  groupedScores.forEach(rows => {
+    const score = calculateAcademicFinalScore(rows.filter((row): row is typeof row & { subjectId: number } => row.subjectId !== null).map(row => ({ ...row, score: Number(row.score) })), weights);
+    if (score === null) return;
+    const predicate = calculatePredicate(score);
+    if (predicate) predicateTotals.set(predicate, (predicateTotals.get(predicate) ?? 0) + 1);
+  });
+  return {
+    studentsByStatus: empty.studentsByStatus.map(item => ({ ...item, total: statusTotals.get(item.status) ?? 0 })),
+    gradeDistribution: empty.gradeDistribution.map(item => ({ ...item, total: predicateTotals.get(item.predicate) ?? 0 })),
   };
 }
 

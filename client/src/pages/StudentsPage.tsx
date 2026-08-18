@@ -37,7 +37,7 @@ export default function StudentsPage() {
   const remove = trpc.students.delete.useMutation({ onSuccess: () => { utils.students.list.invalidate(); utils.dashboard.overview.invalidate(); toast.success("Data siswa dihapus."); } });
   const importStudents = trpc.students.import.useMutation({ onSuccess: result => { utils.students.list.invalidate(); utils.dashboard.overview.invalidate(); toast.success(`${result?.total ?? 0} data siswa berhasil diimpor.`); } });
   const uploadPhoto = trpc.students.uploadPhoto.useMutation({ onSuccess: () => { utils.students.list.invalidate(); toast.success("Foto siswa diperbarui."); } });
-  const admin = user?.role === "admin";
+  const admin = Boolean(user);
   const students = (data as StudentRow[] | undefined) ?? [];
   const filteredStudents = filterStudentsByIdentity(students, searchTerm);
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { adminProcedure, protectedProcedure, publicProcedure, router, schoolStaffProcedure } from "./_core/trpc";
 import * as db from "./db";
 import { storagePut } from "./storage";
 
@@ -111,6 +111,7 @@ export const appRouter = router({
 
   dashboard: router({
     overview: protectedProcedure.query(({ ctx }) => db.getDashboardOverview(ctx.user)),
+    statistics: protectedProcedure.input(z.object({ academicYearId: z.number().int().positive(), semester: semesterSchema })).query(({ ctx, input }) => db.getDashboardStatistics(ctx.user, input.academicYearId, input.semester)),
   }),
 
   profile: router({
@@ -140,7 +141,7 @@ export const appRouter = router({
 
   gradingSettings: router({
     get: protectedProcedure.input(z.object({ academicYearId: z.number().int().positive(), semester: semesterSchema })).query(({ input }) => db.getGradeWeightSettings(input.academicYearId, input.semester)),
-    update: adminProcedure.input(gradeWeightInputSchema).mutation(async ({ input, ctx }) => {
+    update: schoolStaffProcedure.input(gradeWeightInputSchema).mutation(async ({ input, ctx }) => {
       const setting = await db.upsertGradeWeightSettings({ ...input, updatedByUserId: ctx.user.id });
       await db.createActivity(ctx.user.id, "Pengaturan Nilai", "update", `Memperbarui bobot ${input.semester} menjadi Tugas ${input.taskWeight}%, UTS ${input.utsWeight}%, UAS ${input.uasWeight}%.`);
       return setting;
@@ -149,19 +150,19 @@ export const appRouter = router({
 
   reportSettings: router({
     get: protectedProcedure.query(() => db.getReportSettings()),
-    updatePrincipal: adminProcedure.input(z.object({ principalName: z.string().min(2).max(180).nullable(), principalNip: z.string().max(40).nullable() })).mutation(async ({ input, ctx }) => {
+    updatePrincipal: schoolStaffProcedure.input(z.object({ principalName: z.string().min(2).max(180).nullable(), principalNip: z.string().max(40).nullable() })).mutation(async ({ input, ctx }) => {
       const setting = await db.upsertReportSettings({ ...input, updatedByUserId: ctx.user.id });
       await db.createActivity(ctx.user.id, "Pengaturan Rapor", "update-principal", "Memperbarui identitas Kepala Sekolah pada rapor.");
       return setting;
     }),
-    uploadPrincipalSignature: adminProcedure.input(z.object({ file: reportSignatureFileSchema })).mutation(async ({ input, ctx }) => {
+    uploadPrincipalSignature: schoolStaffProcedure.input(z.object({ file: reportSignatureFileSchema })).mutation(async ({ input, ctx }) => {
       const signatureUrl = await storeReportSignature(ctx.user.id, "principal", "school", input.file);
       const current = await db.getReportSettings();
       await db.upsertReportSettings({ principalName: current.principalName, principalNip: current.principalNip, principalSignatureUrl: signatureUrl, updatedByUserId: ctx.user.id });
       await db.createActivity(ctx.user.id, "Pengaturan Rapor", "upload-principal-signature", "Memperbarui tanda tangan digital Kepala Sekolah.");
       return { signatureUrl };
     }),
-    uploadTeacherSignature: adminProcedure.input(z.object({ teacherId: z.number().int().positive(), file: reportSignatureFileSchema })).mutation(async ({ input, ctx }) => {
+    uploadTeacherSignature: schoolStaffProcedure.input(z.object({ teacherId: z.number().int().positive(), file: reportSignatureFileSchema })).mutation(async ({ input, ctx }) => {
       const signatureUrl = await storeReportSignature(ctx.user.id, "homeroom", input.teacherId, input.file);
       await db.updateTeacherSignature(input.teacherId, signatureUrl);
       await db.createActivity(ctx.user.id, "Pengaturan Rapor", "upload-homeroom-signature", "Memperbarui tanda tangan digital Wali Kelas.", input.teacherId);
@@ -170,8 +171,8 @@ export const appRouter = router({
   }),
 
   documents: router({
-    list: adminProcedure.input(z.object({ module: documentModuleSchema.optional() }).optional()).query(({ input }) => db.listDocumentAttachments(input?.module)),
-    upload: adminProcedure.input(z.object({ module: documentModuleSchema, title: z.string().min(2).max(180), file: adminDocumentFileSchema })).mutation(async ({ input, ctx }) => {
+    list: schoolStaffProcedure.input(z.object({ module: documentModuleSchema.optional() }).optional()).query(({ input }) => db.listDocumentAttachments(input?.module)),
+    upload: schoolStaffProcedure.input(z.object({ module: documentModuleSchema, title: z.string().min(2).max(180), file: adminDocumentFileSchema })).mutation(async ({ input, ctx }) => {
       try {
         const stored = await storeAdminDocument(ctx.user.id, input.module, input.file);
         const id = await db.createDocumentAttachment({ module: input.module, title: input.title, fileName: input.file.fileName, fileUrl: stored.url, contentType: input.file.contentType, fileSize: stored.size, uploadedByUserId: ctx.user.id });
@@ -183,7 +184,7 @@ export const appRouter = router({
 
   students: router({
     list: protectedProcedure.query(({ ctx }) => db.listStudentsForUser(ctx.user)),
-    create: adminProcedure
+    create: schoolStaffProcedure
       .input(studentInputSchema)
       .mutation(async ({ input, ctx }) => {
         try {
@@ -192,7 +193,7 @@ export const appRouter = router({
           return { id };
         } catch (error) { asInternalError(error); }
       }),
-    update: adminProcedure
+    update: schoolStaffProcedure
       .input(z.object({ id: z.number().int().positive(), data: studentInputSchema.partial() }))
       .mutation(async ({ input, ctx }) => {
         try {
@@ -207,14 +208,14 @@ export const appRouter = router({
           return { success: true };
         } catch (error) { asInternalError(error); }
       }),
-    import: adminProcedure.input(z.object({ rows: z.array(studentInputSchema).min(1).max(250) })).mutation(async ({ input, ctx }) => {
+    import: schoolStaffProcedure.input(z.object({ rows: z.array(studentInputSchema).min(1).max(250) })).mutation(async ({ input, ctx }) => {
       try {
         const total = await db.importStudents(input.rows.map(row => ({ ...row, dateOfBirth: new Date(row.dateOfBirth), enrollmentDate: new Date(row.enrollmentDate) })));
         await db.createActivity(ctx.user.id, "Data Siswa", "import", `Mengimpor ${total} data siswa dari Excel.`, undefined);
         return { total };
       } catch (error) { asInternalError(error); }
     }),
-    uploadPhoto: adminProcedure.input(z.object({ id: z.number().int().positive(), file: studentPhotoFileSchema })).mutation(async ({ input, ctx }) => {
+    uploadPhoto: schoolStaffProcedure.input(z.object({ id: z.number().int().positive(), file: studentPhotoFileSchema })).mutation(async ({ input, ctx }) => {
       try {
         const student = await db.getStudentById(input.id);
         if (!student) throw new TRPCError({ code: "NOT_FOUND", message: "Data siswa tidak ditemukan." });
@@ -224,7 +225,7 @@ export const appRouter = router({
         return { photoUrl };
       } catch (error) { asInternalError(error); }
     }),
-    delete: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
+    delete: schoolStaffProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
       try {
         await db.deleteStudent(input.id);
         await db.createActivity(ctx.user.id, "Data Siswa", "delete", "Menghapus data siswa.", input.id);
@@ -235,7 +236,7 @@ export const appRouter = router({
 
   classes: router({
     list: protectedProcedure.query(({ ctx }) => db.listClassesForUser(ctx.user)),
-    create: adminProcedure.input(z.object({
+    create: schoolStaffProcedure.input(z.object({
       name: z.string().min(1).max(80), gradeLevel: z.number().int().min(1).max(12), academicYearId: z.number().int().positive(),
       homeroomTeacherId: z.number().int().positive().nullable().optional(), capacity: z.number().int().min(1).max(80).default(30),
     })).mutation(async ({ input, ctx }) => {
@@ -246,7 +247,7 @@ export const appRouter = router({
         return { id };
       } catch (error) { asInternalError(error); }
     }),
-    update: adminProcedure.input(z.object({ id: z.number().int().positive(), data: z.object({
+    update: schoolStaffProcedure.input(z.object({ id: z.number().int().positive(), data: z.object({
       name: z.string().min(1).max(80).optional(), gradeLevel: z.number().int().min(1).max(12).optional(), academicYearId: z.number().int().positive().optional(),
       homeroomTeacherId: z.number().int().positive().nullable().optional(), capacity: z.number().int().min(1).max(80).optional(),
     }) })).mutation(async ({ input, ctx }) => {
@@ -259,14 +260,14 @@ export const appRouter = router({
         return { success: true };
       } catch (error) { asInternalError(error); }
     }),
-    delete: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
+    delete: schoolStaffProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
       try {
         await db.deleteClass(input.id);
         await db.createActivity(ctx.user.id, "Kelas", "delete", "Menghapus data kelas.", input.id);
         return { success: true };
       } catch (error) { asInternalError(error); }
     }),
-    homeroomHistory: adminProcedure.input(z.object({ classId: z.number().int().positive().optional() }).optional()).query(({ input }) => db.listHomeroomTeacherHistory(input?.classId)),
+    homeroomHistory: schoolStaffProcedure.input(z.object({ classId: z.number().int().positive().optional() }).optional()).query(({ input }) => db.listHomeroomTeacherHistory(input?.classId)),
   }),
 
   teachers: router({

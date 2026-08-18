@@ -20,7 +20,7 @@ function asBase64(file: File) {
 
 export default function RppPage() {
   const { user } = useAuth();
-  const admin = user?.role === "admin";
+  const admin = Boolean(user);
   const utils = trpc.useUtils();
   const { data, isLoading } = trpc.lessonPlans.list.useQuery();
   const { data: classes } = trpc.reference.classes.useQuery();

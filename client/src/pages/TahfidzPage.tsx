@@ -15,7 +15,7 @@ const predicateLabel: Record<Predicate, string> = { mumtaz: "Mumtaz", jayyid_jid
 
 export default function TahfidzPage() {
   const { user } = useAuth();
-  const admin = user?.role === "admin";
+  const admin = Boolean(user);
   const utils = trpc.useUtils();
   const { data, isLoading } = trpc.tahfidz.list.useQuery();
   const { data: students } = trpc.students.list.useQuery();
