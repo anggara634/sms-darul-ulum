@@ -164,3 +164,12 @@
 - [x] Meninjau ulang implementasi final API statistik server dan komponen grafik dashboard.
 - [x] Menambahkan regresi endpoint statistik serta state loading dan kosong pada dashboard.
 - [x] Menjalankan test, pemeriksaan tipe, build, dan verifikasi visual dashboard sebelum checkpoint.
+
+- [x] Meninjau status akun tiga email dan konfigurasi promosi Administrator saat login.
+- [x] Menetapkan peran Administrator untuk akun yang telah terdaftar serta mendaftarkan promosi aman untuk login berikutnya.
+- [x] Memverifikasi hasil promosi dan mendokumentasikan alur login OAuth tanpa pembagian kata sandi atau kunci.
+- [x] Menyimpan checkpoint promosi tiga Administrator dan konfigurasi login aman.
+
+- [ ] Meninjau perubahan autentikasi repositori yang bertabrakan dengan konfigurasi Administrator lokal.
+- [ ] Menggabungkan perubahan autentikasi sambil mempertahankan ketiga email Administrator yang disetujui.
+- [ ] Memverifikasi dan menyimpan checkpoint hasil penggabungan perubahan autentikasi.
