@@ -170,6 +170,6 @@
 - [x] Memverifikasi hasil promosi dan mendokumentasikan alur login OAuth tanpa pembagian kata sandi atau kunci.
 - [x] Menyimpan checkpoint promosi tiga Administrator dan konfigurasi login aman.
 
-- [ ] Meninjau perubahan autentikasi repositori yang bertabrakan dengan konfigurasi Administrator lokal.
-- [ ] Menggabungkan perubahan autentikasi sambil mempertahankan ketiga email Administrator yang disetujui.
+- [x] Meninjau perubahan autentikasi repositori yang bertabrakan dengan konfigurasi Administrator lokal.
+- [x] Menggabungkan perubahan autentikasi sambil mempertahankan ketiga email Administrator yang disetujui.
 - [ ] Memverifikasi dan menyimpan checkpoint hasil penggabungan perubahan autentikasi.
