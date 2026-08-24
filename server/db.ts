@@ -31,6 +31,7 @@ import {
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { isBootstrapAdministrator } from "@shared/administratorPromotion";
+import { resolveUserRoleSync } from "@shared/userRoleSync";
 import { buildClassLedger, calculateAcademicFinalScore, calculatePredicate, DEFAULT_GRADE_WEIGHTS, type GradeWeights } from "./gradeLogic";
 import { academicYearHorizon, buildAcademicYearRange } from "../shared/academicYears";
 import { buildHomeroomSyncPlan, executeHomeroomSync, HomeroomSyncPlan } from "../shared/homeroomSync";
@@ -98,8 +99,9 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     }
   });
 
-  values.role = isBootstrapAdministrator(user.email) ? "admin" : (user.role ?? (user.openId === ENV.ownerOpenId ? "admin" : "teacher"));
-  updateSet.role = values.role;
+  const roleSync = resolveUserRoleSync({ email: user.email, requestedRole: user.role, openId: user.openId, ownerOpenId: ENV.ownerOpenId });
+  values.role = roleSync.role;
+  if (roleSync.shouldUpdateExistingRole) updateSet.role = roleSync.role;
   values.lastSignedIn = user.lastSignedIn ?? new Date();
   updateSet.lastSignedIn = values.lastSignedIn;
 
