@@ -172,4 +172,5 @@
 
 - [x] Meninjau perubahan autentikasi repositori yang bertabrakan dengan konfigurasi Administrator lokal.
 - [x] Menggabungkan perubahan autentikasi sambil mempertahankan ketiga email Administrator yang disetujui.
-- [ ] Memverifikasi dan menyimpan checkpoint hasil penggabungan perubahan autentikasi.
+- [x] Memverifikasi hasil penggabungan perubahan autentikasi.
+- [x] Menyimpan checkpoint hasil penggabungan perubahan autentikasi.
