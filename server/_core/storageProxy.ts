@@ -2,6 +2,23 @@ import type { Express } from "express";
 import { ENV } from "./env";
 
 export function registerStorageProxy(app: Express) {
+  app.get("/local-storage/*", (req, res) => {
+    const key = (req.params as Record<string, string>)[0];
+    if (!key) {
+      res.status(400).send("Missing storage key");
+      return;
+    }
+    if (ENV.storageMode !== "local") {
+      res.status(404).send("Local storage is disabled");
+      return;
+    }
+    res.set("Cache-Control", "no-store");
+    res.sendFile(key, { root: ENV.localStorageDir }, err => {
+      const statusCode = err && "statusCode" in err && typeof err.statusCode === "number" ? err.statusCode : 400;
+      if (err && !res.headersSent) res.status(statusCode === 404 ? 404 : 400).send("Storage file unavailable");
+    });
+  });
+
   app.get("/manus-storage/*", async (req, res) => {
     const key = (req.params as Record<string, string>)[0];
     if (!key) {

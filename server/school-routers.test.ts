@@ -115,18 +115,19 @@ describe("school module router contracts", () => {
     await expect(appRouter.createCaller(context("admin")).gradingSettings.update({ academicYearId: 1, semester: "ganjil", taskWeight: 30, utsWeight: 30, uasWeight: 30 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
-  it("mengizinkan Guru mengelola tanda tangan digital rapor", async () => {
-    await appRouter.createCaller(context("teacher")).reportSettings.uploadPrincipalSignature({ file: { fileName: "ttd.png", contentType: "image/png", base64: "aW1hZ2U=" } });
-    await appRouter.createCaller(context("teacher")).reportSettings.uploadTeacherSignature({ teacherId: 14, file: { fileName: "ttd.png", contentType: "image/png", base64: "aW1hZ2U=" } });
-    expect(storageMocks.storagePut).toHaveBeenCalledWith(expect.stringContaining("report-signatures/homeroom/14/2-"), expect.any(Buffer), "image/png");
+  it("membatasi pengelolaan tanda tangan digital rapor kepada Admin", async () => {
+    await expect(appRouter.createCaller(context("teacher")).reportSettings.uploadPrincipalSignature({ file: { fileName: "ttd.png", contentType: "image/png", base64: "aW1hZ2U=" } })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await appRouter.createCaller(context("admin")).reportSettings.uploadTeacherSignature({ teacherId: 14, file: { fileName: "ttd.png", contentType: "image/png", base64: "aW1hZ2U=" } });
+    expect(storageMocks.storagePut).toHaveBeenCalledWith(expect.stringContaining("report-signatures/homeroom/14/1-"), expect.any(Buffer), "image/png");
     expect(dbMocks.updateTeacherSignature).toHaveBeenCalledWith(14, "https://storage.test/documents/surat.pdf");
   });
 
-  it("mengizinkan Guru mengelola Kelas tetapi tetap menolak manajemen Guru", async () => {
+  it("membatasi pengelolaan Kelas kepada Admin dan tetap menolak manajemen Guru", async () => {
     const caller = appRouter.createCaller(context("teacher"));
-    await caller.classes.create({ name: "1 Abu Bakar", gradeLevel: 1, academicYearId: 1, homeroomTeacherId: 7, capacity: 30 });
+    await expect(caller.classes.create({ name: "1 Abu Bakar", gradeLevel: 1, academicYearId: 1, homeroomTeacherId: 7, capacity: 30 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await appRouter.createCaller(context("admin")).classes.create({ name: "1 Abu Bakar", gradeLevel: 1, academicYearId: 1, homeroomTeacherId: 7, capacity: 30 });
     expect(dbMocks.createClass).toHaveBeenCalledWith(expect.objectContaining({ name: "1 Abu Bakar" }));
-    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(102, 7, 2);
+    expect(dbMocks.syncClassHomeroomTeacher).toHaveBeenCalledWith(102, 7, 1);
     await expect(caller.teachers.create({ nip: "19860101", fullName: "Ustadzah Hana", isActive: true })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 

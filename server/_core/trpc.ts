@@ -27,9 +27,6 @@ const requireUser = t.middleware(async opts => {
 
 export const protectedProcedure = t.procedure.use(requireUser);
 
-/** Seluruh staf sekolah yang telah masuk dapat mengelola modul operasional, kecuali manajemen Guru. */
-export const schoolStaffProcedure = protectedProcedure;
-
 export const adminProcedure = t.procedure.use(
   t.middleware(async opts => {
     const { ctx, next } = opts;
@@ -46,3 +43,6 @@ export const adminProcedure = t.procedure.use(
     });
   }),
 );
+
+/** Mutation master sekolah hanya boleh dilakukan Administrator. */
+export const schoolStaffProcedure = adminProcedure;
